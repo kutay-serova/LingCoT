@@ -1,5 +1,5 @@
 # LingCoT Edit Log
-**Updated:** 2026-12-25 · **Version:** v3.16.4
+**Updated:** 2026-12-25 · **Version:** v3.16.5
 
 **Earlier entries are archived, verbatim, in `dev/archive/docs/edit_log/`:**
 `edit_log_2026-05_to_2026-06.md` (71 entries, 2026-08-24) and
@@ -13,6 +13,20 @@ and that boundary means something in a way that "50 entries" did not — this li
 said 50 for thirty entries.
 
 **House style:** an entry is *what changed · why · the guard · verification*, a few lines. Reasoning that a future reader needs belongs in a code comment, where it is read at the point of use rather than found by archaeology. The long-form entries below 2026-08-24 predate this rule; they are kept as written.
+
+---
+
+## D63 added to the plan: support older hardware and software (2026-12-25)
+**Version:** v3.16.5 · **Type:** chore · **Archives:** `dev/archive/changes/d63-old-systems/` (v3.16.4)
+**Touched:** dev/DEV_PLAN.md
+
+**What changed.** DEV_PLAN §2: a row and a section for D63, with the current minimums from `source/sysreq.py`.
+
+**Why.** The author's request of 2026-12-25.
+
+**Guard.** None new.
+
+**Verification.** The default guards of `./dev/tests/run_all.sh`: 109 passed, after the v3.16.4 commit title was reworded, because `doc_integrity_test.js` matches a version anywhere in a commit message. The slow checks were not run.
 
 ---
 

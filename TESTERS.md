@@ -1,6 +1,6 @@
 # LingCoT tester build
 
-**Updated:** 2026-12-25 · **Version:** v3.16.4
+**Updated:** 2026-12-25 · **Version:** v3.16.5
 
 This build is for testing. It is complete enough to annotate a real text from
 start to finish; what it needs now is people other than its author doing that.

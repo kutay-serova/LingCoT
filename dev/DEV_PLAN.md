@@ -1,5 +1,5 @@
 # LingCoT: Consolidated Dev Plan
-**Updated:** 2026-12-25 · **Version:** v3.16.4
+**Updated:** 2026-12-25 · **Version:** v3.16.5
 
 | § | What is in it |
 |---|---|
@@ -289,6 +289,7 @@ in §3, because it is real open work that is no longer a feature in progress.*
 
 | id | What | Size | Blocked by | State | Spec |
 |---|---|---|---|---|---|
+| [D63](#d63-older-hardware-and-software) | older hardware and software | ? | the dependency check | **check under way** | — |
 | [D54](#d54-interlinear-pinned-examples) | interlinear pinned examples | M | — (D32 ✅) | **PLANNED v3.14.301** | `dev/design/D54_igt_pinned_examples.md` |
 | [D49](#d49-machine-parseable-lexicon-export) | machine-parseable lexicon export | S | — | **UNGATED v3.14.282** | `dev/design/D49_lexicon_export.md` |
 | [D25 P3](#d25-p3-constituency-parse) | constituency parse | ? | — | unscoped | `dev/design/D25_dependency_parse.md` (P1/P2) |
@@ -300,6 +301,19 @@ in §3, because it is real open work that is no longer a feature in progress.*
 | [D29](#d29-nllb) | NLLB diagnostics, then in-GUI download | P2: M | — | **P1 ✅ v3.14.63–64**, P2 open | `dev/design/D29_nllb.md` |
 | [D24](#d24-language-porting) | language porting | ? | — | not scoped | — |
 | [D20](#d20-corpus-combiner) | corpus combiner | ? | — | not scoped | — |
+
+### D63: Older hardware and software
+
+**Asked for by the author, 2026-12-25.** Support older hardware, systems and Python versions as far back as possible **without losing functionality**.
+
+| | now (`source/sysreq.py`) | question |
+|---|---|---|
+| Python | 3.9 | can it go lower? 3.9 itself failed in setup until B-236 (v3.16.1) |
+| macOS | 11 | can it go lower? |
+| Windows | 10, 64-bit | untested preview; can it go lower? |
+| Offline translation (NLLB) | Apple Silicon only on macOS; glibc 2.28 on Linux; Python 3.10 or earlier on Windows on ARM | Intel Macs: only the one-time model conversion needs `torch`, which has no current Intel build |
+
+**Next:** a check of how far each dependency can go back is under way. Its result sets the new minimums and the size of this item; nothing is decided before it. **A lower minimum counts only once setup and the app have run on it.**
 
 ### D56: Undo
 
