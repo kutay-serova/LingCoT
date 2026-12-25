@@ -1,5 +1,5 @@
 # LingCoT: Consolidated Dev Plan
-**Updated:** 2026-10-28 · **Version:** v3.16.3
+**Updated:** 2026-12-25 · **Version:** v3.16.4
 
 | § | What is in it |
 |---|---|
@@ -13,9 +13,8 @@
 **How to work on this project:** `dev/PRACTICES.md`. **Bug counts:** `dev/BUGS.md`.
 **Audit status:** `dev/audits/AUDIT_INDEX.md`. Nothing is repeated here.
 
-*Framing: the only shipped corpus is tiny (`turkish-test`, 13 sentences / 98
-words; `korean-test` removed v3.14.120 for licence reasons and is owed a
-replacement), so no efficiency work is current pain. The lazy `_dataGen`-keyed
+*Framing: the two shipped corpora are tiny (`turkish-test`, 17 sentences / 108
+words; `chinese-test`, 15 sentences / 132 words), so no efficiency work is current pain. The lazy `_dataGen`-keyed
 cache idiom (Search-B `sbSent*`, `_exampleCacheGen`) is the standard mechanism
 for any new cache.*
 
@@ -34,11 +33,11 @@ are in `PRACTICES.md`.*
 
 ### What to do next
 
-**6 open bugs, 8 open findings, 3 live conflicts**, sorted by what each buys.
+**10 open bugs, 8 open findings, 3 live conflicts**, sorted by what each buys.
 *`BUGS.md` and `UNIFIED_AUDIT.md` are the sources — take the counts from their
 tables rather than from this line, which has been wrong twice.*
 
-*Checked against both at v3.14.418. Four rows here were already closed: C1
+*Counts re-taken v3.16.4. Rows checked against both at v3.14.418: four here were already closed: C1
 (**B-157 · L-027**, ✅ v3.14.365, guarded by `cli_prov_test.py`), D2 (**B-161**,
 ✅ v3.14.370, guarded by `linking_s1s3_test` and `lemma_proposal_test`), and
 **B-109** and **B-094** below (✅ v3.14.371, v3.14.198). Cluster C is empty and
@@ -87,10 +86,8 @@ where a decided item goes to look open.*
 languages, one native name · **B-181** `new_version.py --add` archives a file
 already edited.
 
-**One rule for reading this.** A is the only cluster with a deadline attached to
-it, because `git init` is irreversible and everything before it is cheap to
-change. B pays for itself inside A. Everything else can wait for a version where
-it is the point rather than a detour.
+**One rule for reading this.** Everything here can wait for a version where it
+is the point rather than a detour. Clusters A and B are finished (§5).
 
 ---
 
@@ -155,8 +152,8 @@ or hitting a wall?
 | Sev | Item | Why here |
 |---|---|---|
 | — | ~~**B-093** morpheme `transliterations` settable nowhere~~ | ✅ both halves: type v3.14.193, transliteration v3.14.303 with **D32** |
-| — | **D46** the pipeline audit | belongs *inside* this gate: the order the work takes is only observable while someone is doing it. **Now gated only on the macOS install half** — the quickstart shipped at v3.14.395 and asks its readers the D46 question directly (*what order did you want to fill things in?*), so a tester's answer arrives with their other feedback rather than needing a separate sitting |
-| ◑ | a fresh-machine install | `setup.py` has never been run by anyone but its author. **Half taken v3.14.394**: the published repo was cloned onto a clean Linux machine and `build_env.py` run for real. It **succeeded** — venv built, all packages resolved, `~/LingCoT-Data/` created — and then every command it printed afterwards failed (**B-207**, 67 of them). What is still owed is the half this cannot reach: **macOS, by double-click, on a machine with no developer tooling.** `setup.command` opens a browser when python3 is absent, and the Gatekeeper refusal path in `setup.md` has never been walked by a stranger |
+| — | **D46** the pipeline audit | belongs *inside* this gate: the order the work takes is only observable while someone is doing it. **Now waiting on the testers' answers**: the round has been held, feedback to come. The quickstart shipped at v3.14.395 and asks its readers the D46 question directly (*what order did you want to fill things in?*), so a tester's answer arrives with their other feedback rather than needing a separate sitting |
+| ◑ | a fresh-machine install | `setup.py` has never been run by anyone but its author. **Half taken v3.14.394**: the published repo was cloned onto a clean Linux machine and `build_env.py` run for real. It **succeeded** — venv built, all packages resolved, `~/LingCoT-Data/` created — and then every command it printed afterwards failed (**B-207**, 67 of them). **macOS half:** the author's dry run of the downloaded v3.16.2 zip worked (2026-10-28), and testers have since had the build. Still to confirm from their feedback: a Mac with no developer tooling, and the Gatekeeper approval step done by someone else |
 | ✅ | an annotator quickstart | **`QUICKSTART.md`, v3.14.395**, linked from README Contents. Grew past "half a page" on purpose: it is a guided tour of every major feature in the order a first session meets them — corpus, ingest, gloss, dictionary and the offer strip, translation, dependency parse, search, Progress, export — because a tester who never reaches search cannot report on it. GUI only, **no terminal commands**: the audience is linguists, not developers, and the Section text box makes the whole path clickable. Guarded by `quickstart_labels_test.js` |
 | ✅ | **D41** Reader Mode, both modes | built in the tester build, `tb-reader-cols` and `tb-reader-igt`; released with v3.15.0 |
 | ✅ | an interface language picker, with `haw.json` | built in the tester build, `tb-i18n` and `tb-strings`; released with v3.15.0 |
@@ -177,14 +174,15 @@ together with `new_version.py --release --minor`.
 
 **Status.** Steps 1 to 6 built. Also in the build: `xlate-target-en`,
 `pseudo-locale`, `b216-b217-logs`, `bug-safeguards`. Released together as
-v3.14.420 to v3.14.429 and v3.15.0 (`tb-release`). Owed: the macOS clean-machine
-install on v3.15.0, and the D46 answers from testers. Tester entry point:
+v3.14.420 to v3.14.429 and v3.15.0 (`tb-release`). The tester round has been
+held (reported 2026-12-25); its feedback, with the D46 answers, is to come. Tester entry point:
 `TESTERS.md`.
 
 **Decisions.** Both reader modes ship. The reader popup is read-only; editing
 stays in the annotation views. `haw.json` is a placeholder copy until
 translation starts, and translation starts after step 3, so the translator
-receives the complete key set. Windows is out of this build (gate 4).
+receives the complete key set. Windows was out of v3.15.0; an
+untested preview was added at v3.16.2.
 
 **Highlight rule, Reader Mode A.** Hovering a word highlights, by default, every
 word with the same spelling (`normForm`). If the hovered word has a `dict_id`,
@@ -216,7 +214,7 @@ New capability rather than model correctness, plus the cosmetic tail.
 
 | | |
 |---|---|
-| **Features** | D37 · D28 · D31 · D34 · D25 P3 · D20 · D24 · D29 P2 · a Windows build (`setup` and the host have only run on macOS and Linux) |
+| **Features** | D37 · D28 · D31 · D25 P3 · D20 · D24 · D29 P2 · a supported Windows build (an untested preview ships since v3.16.2; no run on Windows is recorded yet) |
 | **Bugs** | B-028 PDF page numbers · B-029 autocapitalize residue · B-035 two languages, one native name |
 | **Retired** | F5, the parse field as primary surface — on evidence 2026-08-29: D46's session put POS *before* the parse, so the parse is the pivot for what sits below it, not the opening move. **Half of it shipped anyway**: D53 stage E ✅ v3.14.300 built the per-segment lexicon offer under the parse field, which was F5's other claim. Only "primary surface" was retired (UNIFIED conflict ⑮, settled v3.14.310) |
 
@@ -294,9 +292,8 @@ in §3, because it is real open work that is no longer a feature in progress.*
 | [D54](#d54-interlinear-pinned-examples) | interlinear pinned examples | M | — (D32 ✅) | **PLANNED v3.14.301** | `dev/design/D54_igt_pinned_examples.md` |
 | [D49](#d49-machine-parseable-lexicon-export) | machine-parseable lexicon export | S | — | **UNGATED v3.14.282** | `dev/design/D49_lexicon_export.md` |
 | [D25 P3](#d25-p3-constituency-parse) | constituency parse | ? | — | unscoped | `dev/design/D25_dependency_parse.md` (P1/P2) |
-| [D31](#d31-ordering-of-multi-entry-fields) | ordering of multi-entry fields | XS | I2 | REDUCED v3.14.273 | `dev/design/D31_multi_entry_order.md` |
-| [D41](#d41-reader-mode) | Reader Mode | B: S–M, A: M–L | D39 | not scheduled | `dev/design/D41_reader_mode.md` |
-| [D39](#d39-standardized-keyboard-shortcuts) | standardized keyboard shortcuts | S | I2 | gate 3 | — |
+| [D31](#d31-ordering-of-multi-entry-fields) | ordering of multi-entry fields | XS | — (I2 ✅) | REDUCED v3.14.273 | `dev/design/D31_multi_entry_order.md` |
+| [D39](#d39-standardized-keyboard-shortcuts) | standardized keyboard shortcuts | S | — (I2 ✅) | gate 3 | — |
 | [D37](#d37-derived-forms-and-paradigms) | derived forms and paradigms | ? | — | not scheduled; owns `variants` matching since D35 C | `dev/design/D37_paradigms.md` |
 | [D46](#d46-the-annotation-pipeline) | the annotation pipeline audit | M | — | gate 2, run it *during* annotation | `dev/design/D46_pipeline_ux.md` |
 | [D28](#d28-dictionary-senses) | dictionary senses | ? | — | findings only, not scheduled | `dev/audits/DICT_SENSE_AUDIT.md` |
@@ -398,24 +395,6 @@ reconciles by content, not index, so there is no migration and no provenance
 work. **What survives: one ▲▼ control on one row editor, as a consumer of I2.**
 The open question it still owns — **is position meaning, or is primacy a flag?**
 — decides **B-139** for free.
-
-### D41: Reader Mode
-
-Every view in the app is an *annotation* surface; there is no way to **read** a
-corpus. Two modes: **A. Interlinear** (the whole text as continuous IGT, tiers
-toggleable, hover-highlighting, click-popup) and **B. Column View** (text against
-translation, aligned).
-
-**B is closer to a promotion than a build** — `renderParaBatch` already emits the
-two-column layout, sentence-level hover-highlighting already works, and
-`SECTION_PARA_BATCH = 30` already lazy-loads. **A is the larger half**: per-word
-highlighting needs an identity rule (form, `dict_id` or lemma — D35 again) and
-the IGT renderer has only ever run one sentence at a time. **Read-only is the
-smaller promise and the one the name implies.** *Built in the tester's
-build (gate 2, v3.15.0): both modes, popup read-only, identity rule as decided
-at tb-reader-igt.* Any new view must reach
-`_renderCacheKey`: tier toggles change the screen without changing nav state,
-which is the B-008 / B-011 / B-019 family.
 
 ### D39: Standardized keyboard shortcuts
 
@@ -559,6 +538,9 @@ trigger is a tester annotating (gate 2), not a code change.
 |---|---|---|
 | **The queue · chains A and B** | v3.14.358–384 | the ordering that emptied gate 1. **A finished the corpora** — A1 the missing 只 lemma, A2 `metadata.tracked` stripped, A3 dependency parses, A4 the neutral participant identity, A5 the free translations, A6 **B-169** — and **B made finishing them faster**: D61's lemma chip, B-108, L-040/B-191, L-038. Then steps 1–8: the save path (B-110/149/150), **B-143** numbering loaded homographs, **D52**, **B-154**, **B-114**, **B-123**'s backfill last, the fixture swap, and the two search guards rewritten. **The ordering was the product**: B-143 first meant every later step could ask *which of these two?* and be answered; D52 before B-123 meant the backfill could not manufacture duplicates nothing could undo |
 | **Two warnings that outlived the chains** | — | **A3's first re-measurement reported zero roots in both corpora and was wrong twice over** — it looked for `dep_head` where the field is `head`, and counted `dep_rel === 'root'`, which **B-015** decided is never stored. *A check whose answer is fixed by a design decision, read as a measurement.* And **D61's source 1 fires on ZERO tokens in these corpora**, because every linked token already carries a lemma; anyone building on it should re-measure rather than assume it is idle only for now |
+| **After the tester build** | v3.15.1–v3.16.3 | **v3.15.1–4** interface wording, fixes from the scripted tester session (B-218 to B-223), release page zip · **v3.15.5–v3.16.0** projects open whole, dictionary-only sessions (B-228 to B-230) · logs carry ids, not forms (B-231, B-233) · one-morpheme words: fields linked, added to the dictionary without the panel · merges and splits keep their annotation · `LingCoT.app` · setup reporting (B-234, B-235) · **v3.16.1–3** system requirements checked, Python 3.9 (B-236) · Windows preview (B-237) · PDF export installed by setup (B-238) |
+| **The tester build** | v3.14.420–v3.15.0 | settings in the workspace, interface strings in the locale file, the language picker with `haw.json`, Reader Mode, `TESTERS.md`. Steps and decisions: §1, gate 2 |
+| **D41** | v3.15.0 | Reader Mode, both modes: text against translation, and interlinear with word highlight. The popup is read-only. **Binds:** any new view must reach `_renderCacheKey`, because tier toggles change the screen without changing nav state (the B-008 / B-011 / B-019 family). `dev/design/D41_reader_mode.md` |
 | **D40** | v3.14.413–416 | reuse of repeated content, all four stages: a sentence-text index keyed on folded text (A); translation and transliteration offers in the sentence forms (B); a sentence copy panel that writes only empty fields and shows conflicts (C); the same word's analyses as chips, with a *differs* note on filled fields (D). Offer, never apply; copied values stamped `from` their source. Closed L-034, B-211, B-212. `dev/design/D40_repeat_reuse.md` (build), `dev/design/D40_reuse_earlier_work.md` (reasoning) |
 | **D58** | v3.14.384–386 | the shipped test data: `samples/` is two typologically contrastive corpora, byte-identical to the live ones, and `dev/tests/fixtures/` holds specimens named for the guard or bug they serve. **The split is by AUDIENCE** — a user should see a corpus worth imitating, and several guards need data no user should imitate. §3's rule, *a specimen with no reader is not a keepsake*, deleted six reader paths, the `legacy` tier and `legacyKey`. `dev/design/D58_fixture_set.md` |
 | **D34** | v3.14.306–319 | session tracker & missing-annotation panel, all five stages. **"Missing" is three reasons, not one** — derived-when-applicable, inapplicable-to-the-project, genuinely missing; a counter built from the `core` tier would have opened by reporting 301 missing parses, every one wrong. The tracked set is the annotator's, not the table's. `dev/design/D34_session_tracker.md` |

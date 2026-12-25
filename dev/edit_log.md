@@ -1,5 +1,5 @@
 # LingCoT Edit Log
-**Updated:** 2026-10-28 · **Version:** v3.16.3
+**Updated:** 2026-12-25 · **Version:** v3.16.4
 
 **Earlier entries are archived, verbatim, in `dev/archive/docs/edit_log/`:**
 `edit_log_2026-05_to_2026-06.md` (71 entries, 2026-08-24) and
@@ -13,6 +13,24 @@ and that boundary means something in a way that "50 entries" did not — this li
 said 50 for thirty entries.
 
 **House style:** an entry is *what changed · why · the guard · verification*, a few lines. Reasoning that a future reader needs belongs in a code comment, where it is read at the point of use rather than found by archaeology. The long-form entries below 2026-08-24 predate this rule; they are kept as written.
+
+---
+
+## DEV_PLAN brought up to v3.16.3: shipped work out of the open lists (2026-12-25)
+**Version:** v3.16.4 · **Type:** chore · **Archives:** `dev/archive/changes/plan-refresh/` (v3.16.3)
+**Touched:** dev/DEV_PLAN.md
+
+**What changed.**
+- §1: open bugs 6 → 10; the note on finished clusters A and B cut to one line; gate 2 records the macOS dry run (v3.16.2) and that the tester round was held, feedback to come; Windows is an untested preview; D34 dropped from gate 4's open features.
+- §2: D41 Reader Mode moved to §5; D31 and D39 no longer blocked by I2.
+- §5: rows for D41, the tester build and v3.15.1 to v3.16.3.
+- Framing note: two shipped corpora, not one.
+
+**Why.** The plan's contents stopped at the tester build while its header moved on.
+
+**Guard.** None new; `doc_integrity_test.js` checks the cross-references.
+
+**Verification.** `./dev/tests/run_all.sh`: 109 passed. The slow checks were not run.
 
 ---
 
