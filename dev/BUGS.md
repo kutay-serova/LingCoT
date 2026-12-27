@@ -1,12 +1,12 @@
 # LingCoT: Open Bugs
-**Updated:** 2026-12-27 · **Version:** v3.16.8
+**Updated:** 2026-12-27 · **Version:** v3.16.9
 
 Running list of reported defects. Fixed entries move to `edit_log.md` with their fix.
 Severity: **S1** blocks use · **S2** visible/wrong but workable · **S3** cosmetic.
 
 ## Open bugs at a glance
 
-**10 open** · 0 S1 · 1 S2 · 9 S3  |  **229 fixed**  |  **1 withdrawn** (B-096)
+**10 open** · 0 S1 · 1 S2 · 9 S3  |  **231 fixed**  |  **1 withdrawn** (B-096)
 
 *Three states, not two. Counting ids without the third comes up one short — which
 is how a consistency script found it at v3.14.397.*
@@ -98,6 +98,7 @@ thirteen that once reported success while checking nothing, are in
 | `search_parity_test.js` | Search-B reproduces Search-A, 1174/1174 | F7 |
 | `xlate_settings_test.js` | a chosen translation mode survives every way of closing the modal | B-020 |
 | `nllb_download_test.py` | setup installs a sound NLLB model or exits non-zero: the download runs against a local server that sends good, wrong, cut-off and refused files, and a failure never changes the model already there | B-240 |
+| `nllb_config_test.py` | the translator's settings are written when `source/config/` does not exist, a failed speed test is reported and changes nothing, and the server uses the saved settings | B-241 · B-242 |
 | `nllb_diag_test.py` | the NLLB server's failure reaches the caller. Run with `python3` | B-016–B-018 |
 | `lang_resolve_test.js` | every language resolves from every shape a user might type. Executes the real map-builder over all 71 entries | B-031 |
 | `license_assets_test.js` | anything shipped that somebody else made is named in `LICENSE.txt`, and the licence file it points at exists | B-066, B-067 |
@@ -314,6 +315,8 @@ one-liner is in `dev/edit_log.md` under v3.14.387.*
 
 | Bug | Sev | Fixed in | What it was |
 |---|---|---|---|
+| **B-242** | S3 | v3.16.9 | **The app's offline translation ignored the speed test.** `run_translation_server()` looked for an `nllb` section in the settings, but `load_annotator_config()` returns them flat, so the server always used the built-in values. The command-line translator read them correctly. Found while fixing B-241. |
+| **B-241** | S2 | v3.16.9 | **On a new install the speed test at the end of `setup_NLLB` stopped with a traceback and its result was lost.** `source/config/` is not in the repository and nothing created it. `setup.py --all` could not write its default settings for the same reason, and still exited 0. One shared writer now creates the folder. Found while testing B-240. |
 | **B-240** | S1 | v3.16.8 | **Setting up offline translation gave a model that translates into the wrong language, or no model at all, and exited 0 either way.** `download_nllb()` skipped Meta's `tokenizer.json`; the converter then rebuilt the vocabulary with `<mask>` before the language codes, so each code meant the next language: English gave Esperanto, Turkish gave Twi. On Python 3.9 and later the conversion stopped instead, because `protobuf` was missing. Setup now downloads a converted model, checks every file, and replaces a faulty one. Found while preparing that model for D63. |
 | **B-239** | S2 | v3.16.6 | **On macOS 11 to 12.2 the × that stops tracking a row in the session tracker never became visible**, and seven other controls had no hover highlight. Eight CSS rules listed `:hover` and `:focus-visible` together, and a web engine that does not know `:focus-visible` (Safari before 15.4) drops the whole rule. Found by reading the CSS for D63, not seen on an old Mac. |
 | **B-238** | S2 | v3.16.3 | **PDF export was not installed by setup**, and the message that said so asked for a Terminal command: `fpdf2` and `python-bidi` were an optional `pdf` extra, so **Export PDF** in a fresh tester install showed `python3 source/build_env.py --tier pdf`. The box showing it used `word-break: break-all` and split the command mid-word; the translation panel's command box cut commands off with an ellipsis. Found in the v3.16.2 dry run. |

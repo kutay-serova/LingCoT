@@ -141,6 +141,7 @@ from typing import Dict, List, Optional, Tuple
 # Per-run session logger: each optimize run gets its own timestamped file.
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from log_setup import setup_session_logger as _setup_logger
+from nllb_config import CONFIG_FILE, write_config_file
 _log = _setup_logger(Path(__file__).parent.parent.parent, prefix='scripts')
 
 # ── Built-in sample sentences ──────────────────────────────────────────────────
@@ -560,7 +561,7 @@ def write_config(output_path: Path,
         "default_translator": recommendation,
     }
 
-    output_path.write_text(json.dumps(config, indent=2), encoding='utf-8')
+    write_config_file(config, output_path)
     return config
 
 
@@ -611,7 +612,7 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument(
         '--output', default=None, metavar='PATH',
-        help='Config output path (default: annotator_config.json next to this script).'
+        help='Config output path (default: source/config/annotator_config.json).'
     )
     p.add_argument(
         '--quiet', '-q', action='store_true',
@@ -626,7 +627,7 @@ def main():
     script_dir   = Path(__file__).parent                    # source/scripts/
     project_root = script_dir.parent.parent                  # project root (LingCoT/)
     nllb_root    = Path(args.nllb_dir) if args.nllb_dir else project_root / 'source' / 'models' / 'nllb'
-    output_path  = Path(args.output)   if args.output   else project_root / 'source' / 'config' / 'annotator_config.json'
+    output_path  = Path(args.output)   if args.output   else CONFIG_FILE
     verbose     = not args.quiet
     cpu_cores   = os.cpu_count() or 1
 
@@ -667,6 +668,14 @@ def main():
         print(f"\nGoogle benchmark  ({args.sample_size} sentences, batches={batch_sizes}):")
         google_results = benchmark_google(sentences, google_src,
                                           batch_sizes, verbose=verbose)
+
+    # The model is there but no setting ran. Writing the file now would replace
+    # good settings with "use Google", and exit 0 would call that a success.
+    if model_dir and not nllb_results and not google_results:
+        print("\nThe speed test gave no result, so the settings were not changed.",
+              file=sys.stderr)
+        _log.error("NLLB model present but no benchmark result; config not written.")
+        sys.exit(1)
 
     # ── Write config ──────────────────────────────────────────────────────────
     config = write_config(

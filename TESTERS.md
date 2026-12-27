@@ -1,6 +1,6 @@
 # LingCoT tester build
 
-**Updated:** 2026-12-27 · **Version:** v3.16.8
+**Updated:** 2026-12-27 · **Version:** v3.16.9
 
 This build is for testing. It is complete enough to annotate a real text from
 start to finish; what it needs now is people other than its author doing that.
@@ -141,6 +141,7 @@ Expect problems, and report each one.
 | Setup creates `LingCoT.app`, which opens without a Terminal window; `setup.command` is the only file macOS asks you to approve | the `LingCoT` folder |
 | **PDF export** is installed by setup; nothing to add first | dictionary browser → **Export PDF** |
 | **Offline translation (NLLB)**: the model is downloaded ready to use, about 0.7 GB instead of 1.2 GB plus a conversion, and now also on Intel Macs. For non-commercial use only (CC BY-NC 4.0) | `setup_NLLB.command` |
+| The speed test at the end of that setup saves its result, and the app's offline translation uses it | `setup_NLLB.command` |
 | **Windows preview**: a first build for Windows; `LingCoT.bat` keeps a console open and shows why the app stopped, if it does | [Tutorial 3](#3-windows-preview-set-up-and-open) |
 
 ## Known issues

@@ -2,7 +2,7 @@
 
 **LingCoT is an open-source tool for annotating linguistic corpora.**
 
-**Updated:** 2026-12-27 · **Version:** v3.16.8
+**Updated:** 2026-12-27 · **Version:** v3.16.9
 
 > **Status: in development.** No stable release has been cut. The application is
 > in daily use on the author's own corpora and the data format is settled enough
@@ -942,6 +942,7 @@ LingCoT/
 │   ├── version.py                The application version, defined once
 │   ├── sysreq.py                 Minimum system requirements, checked by setup
 │   ├── workspace.py              Where your corpora live (~/LingCoT-Data), defined once
+│   ├── nllb_config.py            The translator's settings file: its place and its one writer
 │   ├── log_setup.py              Session logging
 │   ├── build_env.py              Virtual-environment builder - what setup.command runs
 │   ├── setup.py                  NLLB model downloader (run by the setup_NLLB scripts)

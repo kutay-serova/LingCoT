@@ -1,6 +1,6 @@
 # LingCoT: Setup & Running
 
-**Updated:** 2026-12-27 · **Version:** v3.16.8
+**Updated:** 2026-12-27 · **Version:** v3.16.9
 
 ---
 
@@ -196,6 +196,7 @@ python3 source/build_env.py --recreate
 | `source/resources/` | Reference data files (language codes, Leipzig glosses) |
 | `source/config/annotator_config.json` | Machine-specific NLLB tuning (written by corpus_optimize.py) |
 | `source/version.py` | The application version, reported in logs and the help panel |
+| `source/nllb_config.py` | Where that settings file is, and the one function that writes it |
 | `source/workspace.py` | Where your corpora live; one definition, shared by app and scripts |
 | `samples/` | Test corpora shipped with the app |
 | `logs/` | One log per run |

@@ -43,15 +43,18 @@ echo.
 :: -- Step 2: benchmark CPU and write optimized config -------------------------
 echo Step 2/2: Benchmarking your CPU for optimal NLLB settings...
 echo.
+set "RESULT=NLLB setup complete!"
 .venv\Scripts\python.exe source\scripts\corpus_optimize.py
 if %errorlevel% neq 0 (
+    set "RESULT=NLLB is installed, but the speed test failed."
     echo.
-    echo Optimization failed. NLLB is still usable with default settings.
+    echo The speed test failed; the reason is shown above. LingCoT keeps the
+    echo settings it had. Running this again repeats the test.
     echo.
 )
 
 echo =============================================
-echo  NLLB setup complete!
+echo  %RESULT%
 echo.
 echo  Offline translation is now available in
 echo  LingCoT and via the corpus scripts.

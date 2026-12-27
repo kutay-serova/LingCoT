@@ -163,9 +163,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent   # source/ → project ro
 MODELS_DIR   = PROJECT_ROOT / "source" / "models"
 DATA_DIR     = PROJECT_ROOT / "source" / "resources"
 SCRIPTS_DIR  = PROJECT_ROOT / "source" / "scripts"
-CONFIG_FILE  = PROJECT_ROOT / "source" / "config" / "annotator_config.json"
 
 from version import __version__ as APP_VERSION
+from nllb_config import CONFIG_FILE, write_config_file
 from workspace import (WORKSPACE, CORPORA_DIR, ensure_workspace as _ensure_ws,
                        migrate_legacy_corpora as _migrate_ws,
                        migrate_workspace as _migrate_home)
@@ -798,8 +798,7 @@ def write_default_config() -> bool:
     try:
         cfg = dict(DEFAULT_CONFIG)
         cfg["benchmarked"] = str(date.today())
-        CONFIG_FILE.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n",
-                               encoding="utf-8")
+        write_config_file(cfg, CONFIG_FILE)
         ok(f"Wrote default config  →  {CONFIG_FILE.name}")
         info("Run  .venv/bin/python3 source/scripts/corpus_optimize.py  to tune settings for this machine.")
         return True
@@ -1007,7 +1006,7 @@ def main() -> int:
     # Annotator config
     if not cfg_ok:
         if args.all:
-            write_default_config()
+            failed = not write_default_config() or failed
         elif interactive:
             print()
             print("  annotator_config.json is missing.")
@@ -1016,10 +1015,11 @@ def main() -> int:
             print("           but requires NLLB packages + model).")
             choice = input("  Enter A or B (or Enter to skip): ").strip().upper()
             if choice == "A":
-                write_default_config()
+                failed = not write_default_config() or failed
             elif choice == "B":
-                subprocess.run([sys.executable,
-                                str(SCRIPTS_DIR / "corpus_optimize.py")])
+                done = subprocess.run([sys.executable,
+                                       str(SCRIPTS_DIR / "corpus_optimize.py")])
+                failed = done.returncode != 0 or failed
 
     print()
     return 1 if failed else 0

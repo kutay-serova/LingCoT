@@ -1,5 +1,5 @@
 # LingCoT Edit Log
-**Updated:** 2026-12-27 · **Version:** v3.16.8
+**Updated:** 2026-12-27 · **Version:** v3.16.9
 
 **Earlier entries are archived, verbatim, in `dev/archive/docs/edit_log/`:**
 `edit_log_2026-05_to_2026-06.md` (71 entries, 2026-08-24) and
@@ -13,6 +13,25 @@ and that boundary means something in a way that "50 entries" did not — this li
 said 50 for thirty entries.
 
 **House style:** an entry is *what changed · why · the guard · verification*, a few lines. Reasoning that a future reader needs belongs in a code comment, where it is read at the point of use rather than found by archaeology. The long-form entries below 2026-08-24 predate this rule; they are kept as written.
+
+---
+
+## B-241, B-242: the speed test's result is saved on a new install, and the app uses it (2026-12-27)
+**Version:** v3.16.9 · **Type:** fix · **Archives:** `dev/archive/changes/nllb-config/` (v3.16.8)
+**Touched:** source/setup.py · source/scripts/corpus_optimize.py · source/scripts/corpus_annotate.py · setup_NLLB.command · setup_NLLB.bat · README.md · setup.md · TESTERS.md · dev/BUGS.md · dev/PRACTICES.md · source/nllb_config.py (new) · dev/tests/nllb_config_test.py (new)
+**Closed:** B-241 · B-242
+
+**What changed.**
+- `source/nllb_config.py` (new) holds the path of `annotator_config.json` and its only writer, which creates `source/config/` first. `corpus_optimize.py` and `setup.py` each had their own write; both now use it.
+- `run_translation_server()` reads the settings in the form `load_annotator_config()` returns them.
+- A speed test without any result exits 1 and leaves the settings alone; before, it replaced them with "use Google" and exited 0. `setup.py` exits 1 when settings it was asked to write were not written.
+- The setup_NLLB scripts no longer end with "setup complete" when the speed test failed.
+
+**Why.** `source/config/` is ignored by git, so every new install lacks it (B-241). The server looked for an `nllb` section that is not there (B-242); with B-241 alone fixed, the app would still have ignored the result.
+
+**Guard.** `nllb_config_test.py` (new) runs the real scripts in a copy without `source/config/`, with stand-ins for the NLLB packages; 7 of its 8 checks fail on v3.16.8.
+
+**Verification.** `./dev/tests/run_all.sh`: 111 passed; `nllb_diag_test.py` passed. `setup_NLLB.command` run on a fresh copy without `source/config/` and again after, real model, Python 3.9: the file is written each time (1 job, 2 threads), and the real server loads with it and translates two sentences correctly. Not run: `setup_NLLB.bat` on Windows, and the two Chromium checks (no interface change).
 
 ---
 

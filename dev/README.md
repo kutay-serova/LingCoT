@@ -1,5 +1,5 @@
 # dev/: plans, history, and the guard suite
-**Updated:** 2026-12-27 · **Version:** v3.16.8
+**Updated:** 2026-12-27 · **Version:** v3.16.9
 
 This directory is the development record. It is not needed to run LingCoT; see
 the top-level `README.md` and `setup.md` for that.

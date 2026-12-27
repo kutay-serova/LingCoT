@@ -1,5 +1,5 @@
 # LingCoT: Development Practices
-**Updated:** 2026-12-27 · **Version:** v3.16.8
+**Updated:** 2026-12-27 · **Version:** v3.16.9
 
 How to work on this project. `DEV_PLAN.md` is *what* to build; this is *how*.
 Every rule was bought with a bug, and the ids are kept: a rule without its
@@ -111,9 +111,9 @@ table that did not before.
 
 ## 6. Guards
 
-**113 in `dev/tests/`. `run_all.sh` runs 110 by default — 110 pass, 0 disabled;
+**114 in `dev/tests/`. `run_all.sh` runs 111 by default — 111 pass, 0 disabled;
 `--slow` adds `nllb_diag_test.py`, `gui_crud_test.js` and `pseudo_locale_test.js`
-for 113.** Guards log to `LINGCOT_LOG_DIR` (a temp dir), never `logs/`; `run_all.sh`
+for 114.** Guards log to `LINGCOT_LOG_DIR` (a temp dir), never `logs/`; `run_all.sh`
 fails if `logs/` changed during the run. Run `--slow`
 before a release.
 

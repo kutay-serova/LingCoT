@@ -913,12 +913,13 @@ def run_translation_server(port: int, cfg: dict) -> None:
     import json
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
-    # Read NLLB settings from the config written by corpus_optimize.py
-    nllb_cfg      = cfg.get("nllb", {})
-    compute_type  = nllb_cfg.get("compute_type",  "int8")
-    inter_threads = nllb_cfg.get("inter_threads",  1)
-    intra_threads = nllb_cfg.get("intra_threads",  2)
-    beam_size     = nllb_cfg.get("beam_size",       1)
+    # cfg is what load_annotator_config() returns: flat, with every setting
+    # filled in. This looked for an "nllb" section inside it, never found one,
+    # and so ignored the speed test (B-242).
+    compute_type  = cfg["compute_type"]
+    inter_threads = cfg["inter_threads"]
+    intra_threads = cfg["intra_threads"]
+    beam_size     = cfg["beam_size"]
 
     # Cache loaded backends by (source_lang, target_lang), avoids re-loading
     # the 600 MB model for every request when the language pair stays the same.
