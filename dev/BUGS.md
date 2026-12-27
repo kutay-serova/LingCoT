@@ -1,5 +1,5 @@
 # LingCoT: Open Bugs
-**Updated:** 2026-12-27 · **Version:** v3.16.6
+**Updated:** 2026-12-27 · **Version:** v3.16.7
 
 Running list of reported defects. Fixed entries move to `edit_log.md` with their fix.
 Severity: **S1** blocks use · **S2** visible/wrong but workable · **S3** cosmetic.

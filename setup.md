@@ -1,6 +1,6 @@
 # LingCoT: Setup & Running
 
-**Updated:** 2026-12-27 · **Version:** v3.16.6
+**Updated:** 2026-12-27 · **Version:** v3.16.7
 
 ---
 

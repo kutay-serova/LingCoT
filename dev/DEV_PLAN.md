@@ -1,5 +1,5 @@
 # LingCoT: Consolidated Dev Plan
-**Updated:** 2026-12-27 · **Version:** v3.16.6
+**Updated:** 2026-12-27 · **Version:** v3.16.7
 
 | § | What is in it |
 |---|---|
@@ -289,7 +289,7 @@ in §3, because it is real open work that is no longer a feature in progress.*
 
 | id | What | Size | Blocked by | State | Spec |
 |---|---|---|---|---|---|
-| [D63](#d63-older-hardware-and-software) | older hardware and software | ? | the dependency check | **check under way** | — |
+| [D63](#d63-older-hardware-and-software) | older hardware and software | ? | where the converted model is hosted | **in progress**: Python 3.8 ✅ v3.16.6 | — |
 | [D54](#d54-interlinear-pinned-examples) | interlinear pinned examples | M | — (D32 ✅) | **PLANNED v3.14.301** | `dev/design/D54_igt_pinned_examples.md` |
 | [D49](#d49-machine-parseable-lexicon-export) | machine-parseable lexicon export | S | — | **UNGATED v3.14.282** | `dev/design/D49_lexicon_export.md` |
 | [D25 P3](#d25-p3-constituency-parse) | constituency parse | ? | — | unscoped | `dev/design/D25_dependency_parse.md` (P1/P2) |
@@ -304,16 +304,17 @@ in §3, because it is real open work that is no longer a feature in progress.*
 
 ### D63: Older hardware and software
 
-**Asked for by the author, 2026-12-25.** Support older hardware, systems and Python versions as far back as possible **without losing functionality**.
+**Asked for by the author, 2026-12-25.** Support older hardware, systems and Python versions as far back as possible **without losing functionality**. Both Intel and Apple Silicon Macs are in use, and both are to be supported (2026-12-27).
 
-| | now (`source/sysreq.py`) | question |
-|---|---|---|
-| Python | 3.9 | can it go lower? 3.9 itself failed in setup until B-236 (v3.16.1) |
-| macOS | 11 | can it go lower? |
-| Windows | 10, 64-bit | untested preview; can it go lower? |
-| Offline translation (NLLB) | Apple Silicon only on macOS; glibc 2.28 on Linux; Python 3.10 or earlier on Windows on ARM | Intel Macs: only the one-time model conversion needs `torch`, which has no current Intel build |
+| | now | can go to | state |
+|---|---|---|---|
+| Python | 3.8 | 3.8; on 3.7 the current pywebview fails on import | ✅ v3.16.6. Run on Linux only: setup, file import, PDF export. The app window on 3.8 is not tested |
+| Hidden × in the tracker, macOS 11 to 12.2 | fixed | — | ✅ v3.16.6 (**B-239**). Not seen on an old Mac |
+| Offline translation, Intel Mac | refused by setup | macOS 11, probably 10.15 | **next.** A model that is already converted needs no `torch`. Open: where it is hosted |
+| macOS, base app | 11 declared | 10.15.4 | not decided. Needs a spacing fallback for about 160 flexbox `gap` rules. macOS 11.0 to 11.2 ignore `gap` too, so the full layout needs 11.3 today. 10.14 would need a JavaScript build step |
+| Windows | 10, 64-bit | 8.1 and 7, on paper | not decided; no run on Windows is recorded |
 
-**Next:** a check of how far each dependency can go back is under way. Its result sets the new minimums and the size of this item; nothing is decided before it. **A lower minimum counts only once setup and the app have run on it.**
+**How it was checked, 2026-12-25:** packages resolved against PyPI, the app's scripts run on Linux under old Pythons, the CSS and JavaScript read for features old web engines lack. **A lower minimum counts only once setup and the app have run on it.**
 
 ### D56: Undo
 

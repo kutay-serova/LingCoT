@@ -1,5 +1,5 @@
 # LingCoT Edit Log
-**Updated:** 2026-12-27 · **Version:** v3.16.6
+**Updated:** 2026-12-27 · **Version:** v3.16.7
 
 **Earlier entries are archived, verbatim, in `dev/archive/docs/edit_log/`:**
 `edit_log_2026-05_to_2026-06.md` (71 entries, 2026-08-24) and
@@ -13,6 +13,20 @@ and that boundary means something in a way that "50 entries" did not — this li
 said 50 for thirty entries.
 
 **House style:** an entry is *what changed · why · the guard · verification*, a few lines. Reasoning that a future reader needs belongs in a code comment, where it is read at the point of use rather than found by archaeology. The long-form entries below 2026-08-24 predate this rule; they are kept as written.
+
+---
+
+## D63: result of the dependency check, and what is next (2026-12-27)
+**Version:** v3.16.7 · **Type:** chore · **Archives:** `dev/archive/changes/d63-check-result/` (v3.16.6)
+**Touched:** dev/DEV_PLAN.md
+
+**What changed.** DEV_PLAN §2: D63's row and section now hold the result of the check, what is done and what comes next.
+
+**Why.** The check is finished and its first two changes are on main (v3.16.6).
+
+**Guard.** None new.
+
+**Verification.** The default guards of `./dev/tests/run_all.sh`: 109 passed. The slow checks were not run.
 
 ---
 
