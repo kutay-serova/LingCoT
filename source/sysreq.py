@@ -11,10 +11,12 @@ Where the minimums come from:
                   WebKit of Safari 14.1 or later
   Windows 10      WebView2 for Windows 7 and 8.1 stopped at version 109;
                   Python 3.13 and later do not install on 8.1
-  64-bit          torch and ctranslate2 publish 64-bit wheels only
-  NLLB, macOS     torch has no Intel macOS wheel for the versions in uv.lock;
-                  it is needed once, to convert the model
-  NLLB, Linux     torch and ctranslate2 wheels are manylinux_2_28 (glibc 2.28)
+  64-bit          ctranslate2 publishes 64-bit wheels only
+  NLLB, macOS     none beyond the above: the model is downloaded already
+                  converted, and ctranslate2 has Intel and Apple Silicon wheels
+  NLLB, Windows   ctranslate2 has no wheel for an ARM build of Python; the
+                  64-bit x86 build runs on Windows on ARM
+  NLLB, Linux     ctranslate2 wheels are manylinux_2_28 (glibc 2.28)
 """
 
 import platform
@@ -44,15 +46,12 @@ def _macos_version():
     return _ver(platform.mac_ver()[0])
 
 
-def _rosetta():
-    """True when this Python is an Intel build running on Apple Silicon."""
-    try:
-        import subprocess
-        out = subprocess.run(["sysctl", "-n", "sysctl.proc_translated"],
-                             capture_output=True, text=True, timeout=5).stdout
-        return out.strip() == "1"
-    except Exception:
-        return False
+def _python_build():
+    """The system this Python was built for, e.g. 'win-amd64' or 'win-arm64'.
+    On Windows on ARM, platform.machine() can name the computer's processor
+    even in an x86 Python, so it cannot tell the two builds apart."""
+    import sysconfig
+    return sysconfig.get_platform()
 
 
 def _bits():
@@ -87,27 +86,17 @@ def check_base(sysname=None, py=None, macos=None, win_major=None, bits=None):
     return out
 
 
-def check_nllb(sysname=None, machine=None, glibc=None, py=None, rosetta=None):
-    """Problems specific to offline translation (NLLB), on top of check_base."""
+def check_nllb(sysname=None, build=None, glibc=None):
+    """Problems specific to offline translation (NLLB), on top of check_base.
+    Arguments override detection, for tests."""
     sysname = sysname or platform.system()
-    machine = (machine or platform.machine()).lower()
-    py = py or tuple(sys.version_info[:2])
+    build = (build or _python_build()).lower()
     out = []
-    if sysname == "Darwin" and machine in ("x86_64", "i386"):
-        if rosetta is None:
-            rosetta = _rosetta()
-        if rosetta:
-            out.append("This Python is an Intel build running under Rosetta. Offline "
-                       "translation (NLLB) needs a native Apple Silicon Python: install "
-                       "one from %s, then run setup.command and setup_NLLB.command again."
-                       % PYTHON_URL)
-            return out
-        out.append("Offline translation (NLLB) needs an Apple Silicon Mac for now: "
-                   "the model conversion depends on torch, which has no Intel macOS "
-                   "build. Online translation (Google) works on this Mac.")
-    if sysname == "Windows" and machine in ("arm64", "aarch64") and py >= (3, 11):
-        out.append("Offline translation (NLLB) on Windows on ARM needs Python 3.10 "
-                   "or earlier; torch has no ARM build for newer Python versions.")
+    if sysname == "Windows" and "arm" in build:
+        out.append("Offline translation (NLLB) has no build for the ARM version of "
+                   "Python. Install the 64-bit x86 (x64) version from %s, which also "
+                   "runs on Windows on ARM, then run setup.bat and setup_NLLB.bat again."
+                   % PYTHON_URL)
     if sysname == "Linux":
         lib, ver = platform.libc_ver() if glibc is None else ("glibc", glibc)
         if lib == "glibc" and ver and _ver(ver) < MIN_GLIBC_NLLB:

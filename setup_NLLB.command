@@ -3,9 +3,9 @@
 # Run after setup.command. Downloads NLLB-200 and optimizes it for your CPU.
 #
 # What this does:
-#   1. Upgrades .venv/ to the NLLB tier (adds ctranslate2, sentencepiece, torch, etc.)
-#   2. Downloads the NLLB-200-distilled-600M model from HuggingFace (~1.2 GB download)
-#      and converts it to a ~600 MB int8 CTranslate2 format in source/models/nllb/
+#   1. Upgrades .venv/ to the NLLB tier (adds ctranslate2, sentencepiece, numpy)
+#   2. Downloads the converted NLLB-200-distilled-600M model from Hugging Face
+#      (~630 MB) to source/models/nllb/ and checks it
 #   3. Benchmarks your CPU and writes annotator_config.json with optimal settings
 #
 # Requires: setup.command must have been run first.
@@ -33,7 +33,7 @@ echo ""
 .venv/bin/python3 source/setup.py --nllb
 if [ $? -ne 0 ]; then
     echo ""
-    echo "NLLB setup failed. Check your internet connection and try again."
+    echo "NLLB setup failed. The reason is shown above; running this again is safe."
     read -p "Press Enter to close..."
     exit 1
 fi

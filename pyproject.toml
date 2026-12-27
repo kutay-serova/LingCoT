@@ -17,8 +17,7 @@ requires-python = ">=3.8"
 #
 # nllb
 #   Everything in "minimal", plus the packages needed to run NLLB-200 offline
-#   translation (ctranslate2 + sentencepiece + numpy) and the one-time
-#   conversion pipeline (huggingface_hub + transformers + torch CPU wheel).
+#   translation (ctranslate2 + sentencepiece + numpy).
 #   After installing, download the model itself with:
 #       .venv/bin/python3 setup.py --nllb
 #   Install with:   python3 build_env.py --tier nllb
@@ -62,26 +61,21 @@ dependencies = [
 [project.optional-dependencies]
 
 # Offline translation — NLLB-200 via CTranslate2
-# These packages are needed both to RUN NLLB (ctranslate2 + sentencepiece +
-# numpy) and to DOWNLOAD + CONVERT the model once (huggingface_hub +
-# transformers + torch).  The conversion packages are only used during the
-# `setup.py --nllb` step, but we install them permanently so that re-running
-# the converter (e.g. after moving machines) doesn't require re-resolving.
+# The model is downloaded already converted, so nothing here is only for
+# conversion; torch and transformers are not needed (B-240, D63).
 #
-# After installing, download the model weights:
-#     .venv/bin/python3 setup.py --nllb   (~1.2 GB transient → ~600 MB on disk)
+# After installing, download the model:
+#     .venv/bin/python3 setup.py --nllb   (~630 MB)
+#
+# ctranslate2 comes in three lines because Python 3.8 needs older versions, and
+# 4.3.1 is the last one with a ready-made build for Python 3.8 on an Intel Mac.
+# Single quotes outside: build_env.py's parser strips a trailing double quote.
 nllb = [
-    # Python 3.8 gets the last ctranslate2 line built for it. Its transformers
-    # version also needs protobuf to read the tokenizer during conversion.
-    'ctranslate2>=4.7,<5; python_version >= "3.9"',   # fast inference engine for NLLB-200 (runtime)
-    'ctranslate2>=4.3,<4.6; python_version < "3.9"',
-    'protobuf>=3.20; python_version < "3.9"',
-    "sentencepiece>=0.2",        # FLORES-200 / NLLB tokeniser     (runtime)
-    "numpy>=1.24,<3",            # numerical; 1.24+ satisfies both torch and ct2 4.x
-    "huggingface_hub>=0.24",     # snapshot_download for HF model (one-time use)
-    "transformers>=4.40",        # required by ct2-transformers-converter (one-time)
-    "torch>=2.2",                # required by transformers for .bin model loading
-                                 #   (CPU-only wheel pulled via [tool.uv.sources])
+    'ctranslate2>=4.7,<5; python_version >= "3.9"',
+    'ctranslate2>=4.3,<4.6; python_version < "3.9" and (sys_platform != "darwin" or platform_machine != "x86_64")',
+    'ctranslate2>=4.3,<4.4; python_version < "3.9" and sys_platform == "darwin" and platform_machine == "x86_64"',
+    "sentencepiece>=0.2",        # FLORES-200 / NLLB tokeniser
+    "numpy>=1.24,<3",            # used by ctranslate2
 ]
 
 # Development tools
@@ -89,16 +83,3 @@ dev = [
     "pytest>=8",
     "mypy>=1.9",
 ]
-
-# ── uv configuration ───────────────────────────────────────────────────────────
-[tool.uv]
-# PyTorch ships its own package index.  We always pull the CPU-only wheels,
-# which are ~200 MB instead of the ~2 GB CUDA builds.  No GPU is needed for
-# NLLB inference on typical hardware (ctranslate2 does its own CPU threading).
-[[tool.uv.index]]
-name     = "pytorch-cpu"
-url      = "https://download.pytorch.org/whl/cpu"
-explicit = true            # only used for packages listed in [tool.uv.sources]
-
-[tool.uv.sources]
-torch = { index = "pytorch-cpu" }

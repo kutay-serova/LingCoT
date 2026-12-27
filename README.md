@@ -2,7 +2,7 @@
 
 **LingCoT is an open-source tool for annotating linguistic corpora.**
 
-**Updated:** 2026-12-27 · **Version:** v3.16.7
+**Updated:** 2026-12-27 · **Version:** v3.16.8
 
 > **Status: in development.** No stable release has been cut. The application is
 > in daily use on the author's own corpora and the data format is settled enough
@@ -151,7 +151,7 @@ Apple's Command Line Tools; that is needed once.
 | **Linux** | 64-bit; GTK with WebKit2GTK, or Qt | not supported in this build (B-224) |
 | **Python** | 3.8 or later, 64-bit | [python.org/downloads](https://www.python.org/downloads/) |
 | **Disk** | about 250 MB | plus your corpora |
-| **Offline translation (NLLB)** | Apple Silicon Mac, or 64-bit Windows or Linux (glibc 2.28+) | about 1.1 GB more on disk, 1.2 GB download; 4 GB RAM or more recommended. Not available on Intel Macs yet; online translation works there |
+| **Offline translation (NLLB)** | as above; Linux needs glibc 2.28+, Windows on ARM needs the 64-bit x86 (x64) Python | about 0.8 GB more on disk, 0.7 GB download; 4 GB RAM or more recommended. Intel Macs are supported but not yet tested on one |
 
 Setup checks these before it installs anything and says which one is not met.
 
@@ -979,7 +979,7 @@ LingCoT/
 │   │   └── annotator_config.json   Machine-specific NLLB tuning (generated)
 │   │
 │   └── models/
-│       └── nllb/                   NLLB weights, ~600 MB - downloaded, not shipped
+│       └── nllb/                   NLLB weights, ~630 MB - downloaded, not shipped
 │
 ├── docs/
 │   └── images/                  Screenshots used by the README
@@ -1061,7 +1061,7 @@ summary of it.
   Google LLC, [SIL Open Font License 1.1](https://openfontlicense.org). Full text
   in `source/resources/fonts/OFL.txt`.
 - **Phosphor Icons**, 35 glyphs embedded as an inline SVG sprite. MIT.
-- **NLLB-200 model weights.** [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Prohibits commercial use regardless of the MIT License on this codebase. Downloaded at setup, **not distributed with this repository**.
+- **NLLB-200 model weights.** The optional offline translation model is Meta's NLLB-200, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **non-commercial use only**, separate from LingCoT's own MIT License. Downloaded by the NLLB setup from [a converted copy](https://huggingface.co/kserova/nllb-200-distilled-600M-ct2-int8), **not distributed with this repository**.
 - **Google Translate.** subject to [Google's Terms of Service](https://policies.google.com/terms).
 
 The tag sets follow the Leipzig Glossing Rules, Universal Dependencies and ISO

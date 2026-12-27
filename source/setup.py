@@ -25,8 +25,10 @@
 #   check_config(), checks annotator_config.json
 #   ensure_nllb_packages(), upgrades venv to nllb tier if needed (calls
 #                               build_env.py --tier nllb under the hood)
-#   download_nllb(), fetches via huggingface_hub +
-#                               ct2-transformers-converter
+#   inspect_nllb_folder(), says whether a model folder is complete and its
+#                               language codes are where they belong
+#   download_nllb(), fetches the converted model over HTTPS, checks
+#                               every file, then moves it into place
 #   write_default_config(), writes annotator_config.json with safe defaults
 #   main(), interactive or non-interactive mode; flags:
 #                               --check, --all, --nllb, --require-nllb
@@ -103,10 +105,10 @@ What this script sets up
 ------------------------
   models/nllb/
     flores200_sacrebleu_tokenizer_spm.model   ~4.7 MB   FLORES-200 SentencePiece tokenizer
-    nllb-200-distilled-600M-int8/             ~594 MB   CTranslate2 int8 weights
+    nllb-200-distilled-600M-int8/             ~628 MB   CTranslate2 int8 weights
       config.json
       model.bin
-      shared_vocabulary.txt
+      shared_vocabulary.json
 
   annotator_config.json        (written with safe defaults if absent)
 
@@ -114,10 +116,9 @@ Minimum viable setup
 --------------------
 For online translation only:     nothing to download (minimal tier is enough).
 For offline translation (NLLB):  run --nllb.  This pulls the venv up to the
-                                 "nllb" tier (installing ctranslate2,
-                                 sentencepiece, transformers, torch, etc.) if
-                                 it isn't already, then downloads and converts
-                                 the model.
+                                 "nllb" tier (ctranslate2, sentencepiece and
+                                 numpy) if it isn't already, then downloads the
+                                 model.
 
 NLLB upgrade path
 -----------------
@@ -127,29 +128,26 @@ decides they want offline translation, running
     .venv/bin/python3 source/setup.py --nllb
 
 is sufficient: this script will invoke `build_env.py --tier nllb` to add the
-missing packages, then proceed to download + convert the model.  No manual
+missing packages, then proceed to download the model.  No manual
 re-run of build_env.py is required.
 
 NLLB download method
 --------------------
-After the nllb tier is installed, the script converts the official
-facebook/nllb-200-distilled-600M model from HuggingFace to CTranslate2 int8
-format using ct2-transformers-converter (from the ctranslate2 package).  The
-converter needs the `transformers` + `torch` packages, which are part of the
-nllb tier, so the package-tier check must succeed before conversion runs.
-
-Total download: ~1.2 GB (source fp32 model → HF cache in ~/.cache/huggingface/),
-producing ~600 MB int8 weights on disk after conversion.  Peak disk use during
-conversion: ~1.8 GB.
+The model is Meta's facebook/nllb-200-distilled-600M, already converted to
+CTranslate2 int8 and hosted on LingCoT's Hugging Face page.  setup.py downloads
+four files (~630 MB) with requests and checks the size and SHA-256 of each
+before anything is moved into place.  Nothing is converted on this computer, so
+torch and transformers are not needed (B-240, D63).
 """
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
-import tempfile
+import time
 from datetime import date
 from pathlib import Path
 from typing import Optional
@@ -179,9 +177,42 @@ NLLB_TOKENIZER  = NLLB_DIR / "flores200_sacrebleu_tokenizer_spm.model"
 # Initialise logger now that PROJECT_ROOT is available.
 _log = _setup_log(PROJECT_ROOT, filename='setup.log', logger_name='setup')
 
-# HuggingFace sources
-HF_NLLB_SOURCE_REPO   = "facebook/nllb-200-distilled-600M"  # fp32 HF Transformers model
-HF_TOKENIZER_FILENAME = "sentencepiece.bpe.model"            # HF name → renamed locally
+# ── The hosted NLLB model ─────────────────────────────────────────────────────
+# Pinned to one commit, never "main": a later edit of the page cannot change what
+# setup installs. To move to a new version of the page, change NLLB_REVISION and
+# the sizes and checksums below together.
+NLLB_HOST     = "https://huggingface.co"
+NLLB_REPO     = "kserova/nllb-200-distilled-600M-ct2-int8"
+NLLB_REVISION = "ee28ef977c25080d886a59e8e4e30f4faff07e89"
+
+# Size in bytes and SHA-256 of each file. A download that differs is refused.
+# model.bin alone proves little: a faulty conversion has the same model.bin and
+# a different shared_vocabulary.json, so every file is listed (B-240).
+NLLB_FILES = {
+    "model.bin": (
+        622596105, "400500a369bb2d03f08867e8c96b96cb33e26e9872e80201a3f12e8ef822a7f8"),
+    "config.json": (
+        223, "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"),
+    "shared_vocabulary.json": (
+        5921176, "af53bfd0e6f726209e7325e45b87ab3b14e5856f7d42d7b9be91de3287c45267"),
+    "sentencepiece.bpe.model": (
+        4852054, "14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a"),
+}
+NLLB_WEIGHT_FILES   = ("model.bin", "config.json", "shared_vocabulary.json")
+NLLB_TOKENIZER_FILE = "sentencepiece.bpe.model"   # saved locally as NLLB_TOKENIZER
+
+# Unfinished downloads wait here. The name does not start with "nllb-200-", so
+# the translation server never takes it for a model.
+NLLB_STAGING = NLLB_DIR / ".download"
+
+# Where English belongs in the vocabulary of every NLLB-200 model. Conversions
+# made without Meta's tokenizer.json have it one place later, or not at all,
+# and translate into the wrong language without any error (B-240).
+NLLB_CHECK_TOKEN    = "eng_Latn"
+NLLB_CHECK_POSITION = 256047
+
+NLLB_LICENCE = ("The model is Meta's NLLB-200, licensed CC BY-NC 4.0: for non-commercial "
+                "use only. This is separate from LingCoT's own licence.")
 
 # Default annotator config (mirrors the hard-coded defaults in corpus_annotate.py)
 DEFAULT_CONFIG = {
@@ -282,11 +313,8 @@ def check_python() -> bool:
 
 
 # Python packages that must be importable for the NLLB backend to work.
-# Split into "runtime" (needed to RUN NLLB-200 inference) and "conversion"
-# (needed only once, by setup.py --nllb, to download + convert the model).
-# Both are installed together by the `nllb` extra in pyproject.toml.
-_NLLB_RUNTIME_PACKAGES    = ("ctranslate2", "sentencepiece", "numpy")
-_NLLB_CONVERSION_PACKAGES = ("huggingface_hub", "transformers", "torch")
+# Installed by the `nllb` extra in pyproject.toml.
+_NLLB_PACKAGES = ("ctranslate2", "sentencepiece", "numpy")
 
 # Packages for the dictionary PDF export feature.
 # fpdf2 is installed as the "fpdf2" distribution but imported as "fpdf".
@@ -306,28 +334,13 @@ def _check_import(pkg: str) -> bool:
 
 
 # @fn check_nllb_packages
-def check_nllb_packages(verbose: bool = True) -> dict:
-    """
-    Check that the venv has the Python packages required for the NLLB tier.
-    Runtime packages are required to RUN NLLB; conversion packages are only
-    needed during model download/conversion but we check them together because
-    both are installed by the `nllb` extra.
-    Returns a dict summarising which group(s) are present.
-    """
+def check_nllb_packages(verbose: bool = True) -> bool:
+    """True when every Python package of the NLLB tier can be imported."""
     if verbose:
         header("NLLB Python packages")
-
-    runtime_ok    = all(_check_import(p) for p in _NLLB_RUNTIME_PACKAGES)
-    conversion_ok = all(_check_import(p) for p in _NLLB_CONVERSION_PACKAGES)
-
-    if verbose:
-        for pkg in _NLLB_RUNTIME_PACKAGES:
-            (ok if _check_import(pkg) else missing)(f"{pkg}  (runtime)")
-        for pkg in _NLLB_CONVERSION_PACKAGES:
-            (ok if _check_import(pkg) else missing)(f"{pkg}  (conversion / one-time)")
-
-    return {"runtime": runtime_ok, "conversion": conversion_ok,
-            "all": runtime_ok and conversion_ok}
+        for pkg in _NLLB_PACKAGES:
+            (ok if _check_import(pkg) else missing)(pkg)
+    return all(_check_import(p) for p in _NLLB_PACKAGES)
 
 
 # @fn check_pdf_packages
@@ -391,36 +404,95 @@ def ensure_pdf_packages() -> bool:
     return True
 
 
+# @fn inspect_nllb_folder
+def inspect_nllb_folder(folder: Path) -> dict:
+    """
+    Is this model folder sound? The one place that decides it.
+
+    Returns {'ok': bool, 'reason': str, 'detail': str}. `reason` is '' when
+    sound, else 'missing_files', 'unreadable' or 'language_codes'. The last one
+    is a model that loads and runs but translates into the wrong language.
+    """
+    def verdict(reason="", detail=""):
+        return {"ok": not reason, "reason": reason, "detail": detail}
+
+    # Models converted by older ctranslate2 versions have a .txt vocabulary.
+    vocab = folder / "shared_vocabulary.json"
+    if not vocab.exists() and (folder / "shared_vocabulary.txt").exists():
+        vocab = folder / "shared_vocabulary.txt"
+    absent = [f.name for f in (folder / "model.bin", folder / "config.json", vocab)
+              if not f.is_file() or f.stat().st_size == 0]
+    if absent:
+        return verdict("missing_files", ", ".join(absent))
+    try:
+        text   = vocab.read_text(encoding="utf-8")
+        tokens = json.loads(text) if vocab.suffix == ".json" else text.split("\n")
+    except (OSError, ValueError) as exc:
+        return verdict("unreadable", f"{vocab.name}: {exc}")
+    if len(tokens) <= NLLB_CHECK_POSITION or tokens[NLLB_CHECK_POSITION] != NLLB_CHECK_TOKEN:
+        return verdict("language_codes",
+                       f"{NLLB_CHECK_TOKEN} is not at position {NLLB_CHECK_POSITION}")
+    return verdict()
+
+
+# @fn _describe_nllb_fault
+def _describe_nllb_fault(verdict: dict) -> str:
+    """The reason from inspect_nllb_folder(), in words."""
+    return {
+        "missing_files":  f"it is incomplete (missing: {verdict['detail']})",
+        "unreadable":     f"it cannot be read ({verdict['detail']})",
+        "language_codes": "its language codes are in the wrong place, so it "
+                          "translates into the wrong language",
+    }[verdict["reason"]]
+
+
 # @fn check_nllb_model
-def check_nllb_model() -> dict:
+def check_nllb_model(verbose: bool = True) -> dict:
     """
     Check for the NLLB model weights and tokenizer on disk.
-    Returns a dict: {'tokenizer': bool, 'model': bool, 'model_dir': Path|None}
+
+    Any nllb-200-* folder counts, so a user can put in a variant of their own.
+    The translation server uses the first one by name, so that one has to be
+    sound. Returns:
+      tokenizer     the tokenizer file is there
+      model         offline translation will use a sound model
+      need_weights  our own model has to be downloaded, or downloaded again
+      blocking      a faulty folder of the user's that would be used, or None
     """
-    header("NLLB model files")
+    folders  = sorted(d for d in (NLLB_DIR.iterdir() if NLLB_DIR.exists() else [])
+                      if d.is_dir() and d.name.startswith("nllb-200-"))
+    verdicts = {d: inspect_nllb_folder(d) for d in folders}
+    tok_ok   = NLLB_TOKENIZER.exists()
 
-    # Tokenizer, a single ~4.7 MB SentencePiece file
-    tok_ok = NLLB_TOKENIZER.exists()
-    if tok_ok:
-        ok(f"Tokenizer  {NLLB_TOKENIZER.name}  ({NLLB_TOKENIZER.stat().st_size / 1e6:.1f} MB)")
-    else:
-        missing(f"Tokenizer missing:  {NLLB_TOKENIZER}")
+    ours_faulty  = NLLB_MODEL_DIR in verdicts and not verdicts[NLLB_MODEL_DIR]["ok"]
+    need_weights = ours_faulty or not any(v["ok"] for v in verdicts.values())
+    first        = folders[0] if folders else None
+    blocking     = first if first and first != NLLB_MODEL_DIR and not verdicts[first]["ok"] else None
 
-    # Model directory: any nllb-200-* dir under NLLB_DIR (we accept variants
-    # like -distilled-600M-int8 or -distilled-1.3B-int8 so the user can swap).
-    model_dirs = [
-        d for d in (NLLB_DIR.iterdir() if NLLB_DIR.exists() else [])
-        if d.is_dir() and d.name.startswith("nllb-200-")
-    ]
-    model_dir: Optional[Path] = model_dirs[0] if model_dirs else None
+    if verbose:
+        header("NLLB model files")
+        if tok_ok:
+            ok(f"Tokenizer  {NLLB_TOKENIZER.name}  ({NLLB_TOKENIZER.stat().st_size / 1e6:.1f} MB)")
+        else:
+            missing(f"Tokenizer missing:  {NLLB_TOKENIZER}")
+        if not folders:
+            missing(f"No nllb-200-* model directory found under  {NLLB_DIR}/")
+        for d in folders:
+            if verdicts[d]["ok"]:
+                size_mb = sum(f.stat().st_size for f in d.rglob("*") if f.is_file()) / 1e6
+                ok(f"Model weights  {d.name}  ({size_mb:.0f} MB)")
+                continue
+            missing(f"{d.name} cannot be used: {_describe_nllb_fault(verdicts[d])}.")
+            if d == NLLB_MODEL_DIR:
+                info("Run  .venv/bin/python3 source/setup.py --nllb  to replace it.")
+            else:
+                info("Setup did not install this folder and will not change it.")
+                if d == blocking:
+                    info("It comes first by name, so offline translation would use it.")
+                    info(f"Move it out of  {NLLB_DIR}/")
 
-    if model_dir:
-        size_mb = sum(f.stat().st_size for f in model_dir.rglob("*") if f.is_file()) / 1e6
-        ok(f"Model weights  {model_dir.name}  ({size_mb:.0f} MB)")
-    else:
-        missing(f"No nllb-200-* model directory found under  {NLLB_DIR}/")
-
-    return {"tokenizer": tok_ok, "model": model_dir is not None, "model_dir": model_dir}
+    return {"tokenizer": tok_ok, "model": not need_weights and blocking is None,
+            "need_weights": need_weights, "blocking": blocking}
 
 
 # @fn check_config
@@ -448,8 +520,7 @@ def check_config() -> bool:
 # @fn ensure_nllb_packages
 def ensure_nllb_packages() -> bool:
     """
-    Make sure the venv has all the Python packages needed to download, convert,
-    and run NLLB-200.  If they are missing, invoke `build_env.py --tier nllb`
+    Make sure the venv has all the Python packages needed to run NLLB-200.  If they are missing, invoke `build_env.py --tier nllb`
     to install them into the existing venv.
 
     Returns True when every required package is importable after this call.
@@ -462,15 +533,13 @@ def ensure_nllb_packages() -> bool:
     the tier upgrade first.  The cost is a single subprocess round-trip into
     build_env.py, which is cheap compared to the model download that follows.
     """
-    status = check_nllb_packages(verbose=False)
-    if status["all"]:
+    if check_nllb_packages(verbose=False):
         return True
 
     # One or more packages are missing, announce the upgrade and delegate
     # the actual install to build_env.py so the tier logic stays in one place.
     header("Upgrading venv to the NLLB tier")
-    info("The NLLB backend needs: " + ", ".join(
-        list(_NLLB_RUNTIME_PACKAGES) + list(_NLLB_CONVERSION_PACKAGES)))
+    info("The NLLB backend needs: " + ", ".join(_NLLB_PACKAGES))
     info("Calling  build_env.py --tier nllb  to install them into the existing venv.")
     print()
 
@@ -478,8 +547,7 @@ def ensure_nllb_packages() -> bool:
     if not build_env.exists():
         missing(f"build_env.py not found at {build_env}")
         info("Cannot auto-upgrade.  Reinstall the project files or run manually:")
-        info(f"  {sys.executable} -m pip install 'ctranslate2>=4.3,<5' sentencepiece numpy "
-             "huggingface_hub transformers torch")
+        info(f"  {sys.executable} -m pip install 'ctranslate2>=4.3,<5' sentencepiece numpy")
         return False
 
     # sys.executable here is the venv Python (setup.py re-exec'd into it at
@@ -498,8 +566,7 @@ def ensure_nllb_packages() -> bool:
     import importlib
     importlib.invalidate_caches()
 
-    post = check_nllb_packages(verbose=False)
-    if not post["all"]:
+    if not check_nllb_packages(verbose=False):
         warn("Some NLLB packages are still not importable after upgrade.")
         info("Try running this command again in a new terminal:")
         info("  .venv/bin/python3 source/setup.py --nllb")
@@ -509,160 +576,219 @@ def ensure_nllb_packages() -> bool:
     return True
 
 
+# @fn _nllb_url
+def _nllb_url(name: str) -> str:
+    """Address of one file, at the pinned commit of the model page."""
+    return f"{NLLB_HOST}/{NLLB_REPO}/resolve/{NLLB_REVISION}/{name}"
+
+
+# @fn _sha256
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+# @fn _fetch_nllb_file
+def _fetch_nllb_file(name: str, attempts: int = 3) -> str:
+    """
+    Download one file to NLLB_STAGING/<name>.part and check it.
+
+    Continues a partial file where it stopped. Returns '' when the file is
+    complete and its checksum is right, else what went wrong.
+    """
+    import requests
+    from tqdm import tqdm
+
+    size, sha = NLLB_FILES[name]
+    part      = NLLB_STAGING / (name + ".part")
+    problem   = ""
+    for attempt in range(1, attempts + 1):
+        if attempt > 1:
+            info(f"{name}: {problem}. Trying again ({attempt} of {attempts}) …")
+            time.sleep(attempt)
+        have = part.stat().st_size if part.exists() else 0
+        if have > size:
+            part.unlink()
+            have = 0
+        started_at = have
+
+        if have < size:
+            # "identity": a compressed reply would not match the byte positions.
+            headers = {"Accept-Encoding": "identity"}
+            if have:
+                headers["Range"] = f"bytes={have}-"
+            try:
+                with requests.get(_nllb_url(name), headers=headers,
+                                  stream=True, timeout=30) as reply:
+                    if reply.status_code >= 400:
+                        problem = f"the server answered {reply.status_code}"
+                        if reply.status_code == 416:      # the partial file does not fit
+                            part.unlink()
+                            continue
+                        if reply.status_code < 500 and reply.status_code != 429:
+                            return problem                # e.g. 404: trying again will not help
+                        continue
+                    # A server that ignores Range sends the whole file from the start.
+                    if have and not (reply.status_code == 206 and reply.headers.get(
+                            "Content-Range", "").startswith(f"bytes {have}-")):
+                        started_at = have = 0
+                    with open(part, "ab" if have else "wb") as fh, \
+                         tqdm(total=size, initial=have, unit="B", unit_scale=True,
+                              desc=f"  {name}") as bar:
+                        # Small pieces: when the connection drops, requests
+                        # throws away the piece it was reading.
+                        for chunk in reply.iter_content(1 << 16):
+                            fh.write(chunk)
+                            have += len(chunk)
+                            bar.update(len(chunk))
+                            if have > size:
+                                break
+            except requests.RequestException as exc:
+                problem = f"the connection failed ({type(exc).__name__})"
+                continue
+            if have < size:
+                problem = f"the download stopped at {have:,} of {size:,} bytes"
+                continue
+
+        if have == size and _sha256(part) == sha:
+            return ""
+        part.unlink()
+        problem = "the downloaded file is not the expected one (wrong size or checksum)"
+        # A continued download can go wrong at the join, so that is worth one
+        # clean start. A complete one that is wrong would only be wrong again.
+        if not started_at:
+            return problem
+    return problem
+
+
+# @fn _install_nllb_weights
+def _install_nllb_weights() -> None:
+    """
+    Move the checked weight files into NLLB_MODEL_DIR, replacing what is there.
+    The old folder is only removed once the new one is in place; on an error
+    everything goes back where it was and OSError is raised.
+    """
+    new, old = NLLB_STAGING / "new", NLLB_STAGING / "old"
+    for leftover in (new, old):
+        if leftover.exists():
+            shutil.rmtree(leftover)
+    new.mkdir()
+    try:
+        for name in NLLB_WEIGHT_FILES:
+            os.replace(NLLB_STAGING / (name + ".part"), new / name)
+        if NLLB_MODEL_DIR.exists():
+            os.replace(NLLB_MODEL_DIR, old)
+        os.replace(new, NLLB_MODEL_DIR)
+    except OSError:
+        if old.exists() and not NLLB_MODEL_DIR.exists():
+            os.replace(old, NLLB_MODEL_DIR)
+        for name in NLLB_WEIGHT_FILES:
+            if (new / name).exists():
+                os.replace(new / name, NLLB_STAGING / (name + ".part"))
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+
+
 # @fn download_nllb
 def download_nllb() -> bool:
     """
-    Download and convert the NLLB-200-distilled-600M model to CTranslate2 int8.
+    Install the converted NLLB-200-distilled-600M model. True when offline
+    translation is ready to use afterwards.
 
-    Strategy
-    --------
-    1. Make sure the venv has the NLLB packages (ensure_nllb_packages()).
-    2. Download the HuggingFace Transformers model
-       (facebook/nllb-200-distilled-600M) into the HF cache.
-    3. Convert it with ct2-transformers-converter (from ctranslate2).
-    4. Copy the SentencePiece tokenizer to models/nllb/.
-
-    Disk use: downloads ~1.2 GB of source weights into ~/.cache/huggingface/,
-    produces ~600 MB of int8 weights under models/nllb/.  Peak ~1.8 GB during
-    conversion.  The HF cache is intentionally preserved so a re-run (e.g.
-    after moving to another machine or re-quantising) doesn't re-download.
+    1. Check the system, and add the NLLB packages if they are missing.
+    2. Work out what is needed: nothing, the tokenizer, the weights, or both.
+       A faulty folder of ours is downloaded again; other folders are left alone.
+    3. Download to NLLB_STAGING and check each file. A stopped download
+       continues on the next run.
+    4. Move everything into place once all of it is good, so a failed download
+       never touches a model that is already there.
     """
-
     print()
-    print(_c(BOLD, "  Downloading NLLB-200 Distilled 600M (int8 CTranslate2 format)"))
-    print("  Source: facebook/nllb-200-distilled-600M on HuggingFace")
-    print("  ~1.2 GB source download → ~600 MB on disk after int8 conversion")
-    print("  (source stays cached in ~/.cache/huggingface/ for future re-use)")
+    print(_c(BOLD, "  Offline translation: NLLB-200 Distilled 600M"))
+    print(f"  {NLLB_LICENCE}")
     print()
 
     import sysreq
     if not sysreq.report(sysreq.check_nllb(), warn, info, _log):
         return False
 
-    # ── Step 1: Make sure the NLLB Python packages are all installed ──────────
-    # This covers the minimal-tier → nllb-tier upgrade path: if any of
-    # ctranslate2 / sentencepiece / huggingface_hub / transformers / torch is
-    # missing, ensure_nllb_packages() calls build_env.py --tier nllb for us.
+    # Covers the minimal-tier → nllb-tier upgrade path.
     if not ensure_nllb_packages():
         _print_nllb_manual_instructions()
         return False
 
-    # ── Step 2: Download HF model into the HF cache ────────────────────────────
-    model_tmp: Optional[Path] = None
-    try:
-        import huggingface_hub as hfh
+    status = check_nllb_model(verbose=False)
+    names  = list(NLLB_WEIGHT_FILES) if status["need_weights"] else []
+    if not status["tokenizer"]:
+        names.append(NLLB_TOKENIZER_FILE)
 
-        print(f"  Downloading  {HF_NLLB_SOURCE_REPO}  from HuggingFace…")
-        print("  (progress is shown per-file below)\n")
+    if names:
+        try:
+            NLLB_STAGING.mkdir(parents=True, exist_ok=True)
+            parts  = [NLLB_STAGING / (n + ".part") for n in names]
+            total  = sum(NLLB_FILES[n][0] for n in names)
+            needed = total - sum(p.stat().st_size for p in parts if p.exists())
+            free   = shutil.disk_usage(NLLB_DIR).free
+            if free < needed + 200e6:      # leave the system some room
+                warn(f"Not enough free disk space: {(needed + 200e6) / 1e6:.0f} MB needed, "
+                     f"{free / 1e6:.0f} MB free.")
+                _log.error("NLLB download: not enough disk space.")
+                return False
 
-        # ignore_patterns drops files we don't need: alternative framework
-        # weights (flax/tf/rust/h5), extra tokenizer wrappers (tokenizer.json
-        # et al., we use the raw SentencePiece), and repo metadata.  The
-        # pytorch .bin weights + sentencepiece.bpe.model + config.json are
-        # kept, which is exactly what ct2-transformers-converter needs.
-        model_tmp_str = hfh.snapshot_download(
-            repo_id    = HF_NLLB_SOURCE_REPO,
-            ignore_patterns = ["*.msgpack", "flax_*", "tf_*", "rust_*", "*.h5",
-                               "*.ot", "vocab.json", "tokenizer.json",
-                               "tokenizer_config.json", "special_tokens_map.json",
-                               "*.md", ".gitattributes"],
-        )
-        model_tmp = Path(model_tmp_str)
-        ok(f"Source model downloaded to HF cache: {model_tmp}")
-    except Exception as exc:
-        warn(f"HuggingFace download failed: {exc}")
-        _print_nllb_manual_instructions()
+            print(f"  Downloading {total / 1e6:.0f} MB from {NLLB_HOST}/{NLLB_REPO}")
+            for name in names:
+                problem = _fetch_nllb_file(name)
+                if problem:
+                    warn(f"Could not download {name}: {problem}.")
+                    info("Nothing was changed. Run the same command again; a partial download continues where it stopped.")
+                    _print_nllb_manual_instructions()
+                    _log.error(f"NLLB download failed: {name}: {problem}")
+                    return False
+
+            if NLLB_TOKENIZER_FILE in names:
+                os.replace(NLLB_STAGING / (NLLB_TOKENIZER_FILE + ".part"), NLLB_TOKENIZER)
+            if status["need_weights"]:
+                _install_nllb_weights()
+        except OSError as exc:
+            warn(f"Could not write the model files: {exc}")
+            info("If LingCoT or its translation server is running, close it and try again.")
+            _log.error(f"NLLB download: could not write the model files: {exc}")
+            return False
+        shutil.rmtree(NLLB_STAGING, ignore_errors=True)
+        ok(f"Model installed  →  {NLLB_DIR}")
+
+    # Look at what is on disk now, not at what the steps above meant to do.
+    after = check_nllb_model()
+    if not (after["tokenizer"] and after["model"]):
+        _log.error(f"NLLB setup finished but the model cannot be used: {after}")
         return False
-
-    # ── Step 3: Convert to CTranslate2 int8 ───────────────────────────────────
-    NLLB_MODEL_DIR.mkdir(parents=True, exist_ok=True)
-
-    print(f"\n  Converting to CTranslate2 int8 → {NLLB_MODEL_DIR}")
-    print("  (this takes 1–5 minutes on a typical laptop CPU)\n")
-
-    # ct2-transformers-converter is provided by the ctranslate2 package and
-    # loads the HF checkpoint via the `transformers` + `torch` packages, all
-    # of which are guaranteed present at this point by ensure_nllb_packages().
-    converter_cmd = [
-        sys.executable, "-m", "ctranslate2.converters.transformers",
-        "--model",        str(model_tmp),
-        "--output_dir",   str(NLLB_MODEL_DIR),
-        "--quantization", "int8",
-        "--force",  # overwrite a stale output dir from a previous run
-    ]
-
-    result = subprocess.run(converter_cmd)
-    if result.returncode != 0:
-        warn("Model conversion failed.  Manual instructions:")
-        _print_nllb_manual_instructions()
-        _log.error("NLLB model conversion failed.")
-        return False
-    ok(f"Conversion complete  →  {NLLB_MODEL_DIR}")
-    _log.info(f"NLLB model converted: {NLLB_MODEL_DIR}")
-
-    # ── Step 4: Copy the SentencePiece tokenizer ──────────────────────────────
-    # HF ships it as sentencepiece.bpe.model; we rename it to the FLORES-200
-    # filename the rest of the pipeline expects.
-    sp_src = model_tmp / HF_TOKENIZER_FILENAME
-    if sp_src.exists():
-        NLLB_DIR.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(sp_src, NLLB_TOKENIZER)
-        ok(f"Tokenizer saved  →  {NLLB_TOKENIZER.name}")
-    else:
-        # Defensive fallback: different HF revisions have occasionally named
-        # this file differently.  Try the common alternates before giving up.
-        for alt_name in ("spm.model", "tokenizer.model", "flores200.spm.model"):
-            alt_src = model_tmp / alt_name
-            if alt_src.exists():
-                shutil.copy2(alt_src, NLLB_TOKENIZER)
-                ok(f"Tokenizer saved (from {alt_name})  →  {NLLB_TOKENIZER.name}")
-                break
-        else:
-            warn(f"Tokenizer file not found in downloaded model ({HF_TOKENIZER_FILENAME}).")
-            info("Find  sentencepiece.bpe.model  or  spm.model  in the HF cache and copy it to:")
-            info(f"  {NLLB_TOKENIZER}")
-
-    # Note: the HF cache under model_tmp is left in place so repeated runs
-    # don't re-download.  Users who want to reclaim that ~1.2 GB can delete
-    # ~/.cache/huggingface/ manually.
-    success = NLLB_MODEL_DIR.exists() and NLLB_TOKENIZER.exists()
-    if success:
-        _log.info("NLLB download complete — model and tokenizer present.")
-    else:
-        _log.warning("NLLB download finished but model or tokenizer still missing.")
-    return success
+    _log.info("NLLB setup complete: model and tokenizer present and sound.")
+    return True
 
 
 # @fn _print_nllb_manual_instructions
 def _print_nllb_manual_instructions() -> None:
-    """Print step-by-step manual download + conversion instructions.
-    Shown as a fallback when the automated path fails (e.g. no internet,
-    disk full, or HuggingFace rate-limiting)."""
+    """How to install the packages and the model by hand, when the automated
+    path fails (e.g. a network that blocks the download)."""
     print()
     print("  ── Manual NLLB setup ─────────────────────────────────────────────")
-    print("  1. Make sure the venv is on the nllb tier:")
+    print("  1. Install the packages:")
     print("       python3 source/build_env.py --tier nllb")
     print()
-    print("  2. Convert the HF model to CTranslate2 int8:")
-    print(f"       .venv/bin/python3 -m ctranslate2.converters.transformers \\")
-    print(f"         --model facebook/nllb-200-distilled-600M \\")
-    print(f"         --output_dir {NLLB_MODEL_DIR} \\")
-    print(f"         --quantization int8 --force")
+    print("  2. In a browser, open")
+    print(f"       {NLLB_HOST}/{NLLB_REPO}/tree/{NLLB_REVISION}")
+    print("     and download these files to the places shown:")
+    for name in NLLB_WEIGHT_FILES:
+        print(f"       {name}")
+        print(f"         → {NLLB_MODEL_DIR / name}")
+    print(f"       {NLLB_TOKENIZER_FILE}  (it gets a new name)")
+    print(f"         → {NLLB_TOKENIZER}")
     print()
-    print("  3. Copy the tokenizer:")
-    print("       Find sentencepiece.bpe.model in ~/.cache/huggingface/, then:")
-    print(f"       cp <hf_cache>/sentencepiece.bpe.model \\")
-    print(f"           {NLLB_TOKENIZER}")
-    print()
-    print("  Alternatively, download a pre-converted CTranslate2 model from HuggingFace")
-    print("  (search for 'nllb-200-distilled-600M ct2 int8') and place the files in:")
-    print(f"    {NLLB_DIR}/")
-    print("  Expected structure:")
-    print("    flores200_sacrebleu_tokenizer_spm.model")
-    print("    nllb-200-distilled-600M-int8/")
-    print("      config.json")
-    print("      model.bin")
-    print("      shared_vocabulary.txt")
+    print("  3. Check the result:")
+    print("       .venv/bin/python3 source/setup.py --check --require-nllb")
     print("  ──────────────────────────────────────────────────────────────────")
 
 
@@ -736,8 +862,8 @@ def parse_args() -> argparse.Namespace:
                    help="Download and generate all missing components automatically "
                         "(includes upgrading the venv to the nllb tier and downloading the model).")
     p.add_argument("--nllb",         action="store_true",
-                   help="Upgrade the venv to the nllb tier if needed, then download and "
-                        "convert the NLLB translation model.  ~1.2 GB transient, ~600 MB on disk.")
+                   help="Upgrade the venv to the nllb tier if needed, then download the "
+                        "NLLB translation model (~630 MB).  Exit 1 if it cannot be used afterwards.")
     p.add_argument("--pdf",          action="store_true",
                    help="Install PDF export packages (fpdf2, python-bidi) into the venv.  "
                         "~5 MB.  Required to use the dictionary PDF export feature.")
@@ -788,8 +914,7 @@ def main() -> int:
     # picture of what's installed, but missing NLLB packages are only an
     # *error* when the user explicitly wants NLLB (via --require-nllb or
     # when running --nllb / --all).
-    nllb_pkg_status = check_nllb_packages()
-    nllb_pkgs_complete = nllb_pkg_status["all"]
+    nllb_pkgs_complete = check_nllb_packages()
     if not nllb_pkgs_complete:
         nllb_issues.append(
             "NLLB Python packages missing (install with: python3 source/build_env.py --tier nllb)"
@@ -800,7 +925,7 @@ def main() -> int:
     nllb_model_complete = nllb_model_status["tokenizer"] and nllb_model_status["model"]
     if not nllb_model_complete:
         nllb_issues.append(
-            "NLLB model/tokenizer missing (install with: .venv/bin/python3 source/setup.py --nllb)"
+            "NLLB model missing or not usable (install with: .venv/bin/python3 source/setup.py --nllb)"
         )
 
     # ── PDF export packages (optional, app works without them) ──────────────
@@ -848,31 +973,34 @@ def main() -> int:
         return 0
 
     # ── Action phase ───────────────────────────────────────────────────────────
+    # A step that was asked for and failed makes the exit code 1; the
+    # setup_NLLB scripts stop on it (B-240).
+    failed = False
 
     # PDF packages, small install, no model download needed.
     if not pdf_pkgs_ok:
         if args.pdf or args.all:
-            ensure_pdf_packages()
+            failed = not ensure_pdf_packages() or failed
         elif interactive:
             print()
             print("  PDF export packages (fpdf2, python-bidi) are not installed.")
             print("  These are required to export the dictionary as a PDF (~5 MB).")
             if ask("Install PDF export packages now?"):
-                ensure_pdf_packages()
+                failed = not ensure_pdf_packages() or failed
             else:
                 info("Skipped.  Run  .venv/bin/python3 source/setup.py --pdf  at any time.")
 
     # NLLB model, download_nllb() also handles the package tier upgrade.
     if not (nllb_pkgs_complete and nllb_model_complete):
         if args.nllb or args.all:
-            download_nllb()
+            failed = not download_nllb() or failed
         elif interactive:
             print()
             print("  NLLB offline translation requires additional packages and a model download.")
-            print("  Total: ~500 MB of packages + ~1.2 GB transient → ~600 MB on disk.")
+            print("  Total: ~40 to 170 MB of packages + a ~630 MB model.")
             print("  (Skip this step if you only plan to use the Google Translate backend.)")
             if ask("Set up NLLB now?"):
-                download_nllb()
+                failed = not download_nllb() or failed
             else:
                 info("Skipped.  Use  --translator google  to translate without NLLB.")
 
@@ -894,7 +1022,7 @@ def main() -> int:
                                 str(SCRIPTS_DIR / "corpus_optimize.py")])
 
     print()
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
    Run:  node dev/tests/sysreq_test.js
    =============================================================================
    source/sysreq.py holds the minimums (Python 3.8, macOS 11, Windows 10, 64-bit;
-   NLLB: no Intel Mac, glibc 2.28 on Linux). The checks are executed with
+   NLLB: no ARM Python on Windows, glibc 2.28 on Linux). The checks are executed with
    overridden system values; build_env.py and setup.py are read for where they
    call them. B-236: build_env.py used `str | None` in signatures and could not
    be imported by the Python 3.9 its own pyproject.toml declared supported.
@@ -38,13 +38,16 @@ check(py("s.check_base('Windows', (3,12), None, 10, 32)").some(m => /64-bit/.tes
 check(py("s.check_base('Linux', (3,12), None, None, 64)").length === 0, 'R7  64-bit Linux with Python 3.12 passes the base check');
 
 console.log('\noffline translation');
-check(py("s.check_nllb('Darwin', 'arm64')").length === 0, 'N1  Apple Silicon passes');
-check(py("s.check_nllb('Darwin', 'x86_64', rosetta=False)").some(m => /Apple Silicon/.test(m) && /Google/.test(m)),
-      'N2  an Intel Mac is refused, and told online translation works');
-check(py("s.check_nllb('Darwin', 'x86_64', rosetta=True)").some(m => /Rosetta/.test(m)),
-      'N3  an Intel Python under Rosetta is told to install a native one instead');
-check(py("s.check_nllb('Linux', 'x86_64', '2.27')").some(m => /glibc 2\.28/.test(m)), 'N4  glibc 2.27 is refused');
-check(py("s.check_nllb('Linux', 'x86_64', '2.35')").length === 0, 'N5  glibc 2.35 passes');
+check(py("s.check_nllb('Darwin', 'macosx-11.0-arm64')").length === 0, 'N1  Apple Silicon passes');
+check(py("s.check_nllb('Darwin', 'macosx-10.9-x86_64')").length === 0, 'N2  an Intel Mac passes (B-240: nothing is converted there)');
+check(py("s.check_nllb('Windows', 'win-arm64')").some(m => /x86 \(x64\)/.test(m)),
+      'N3  an ARM Python on Windows is refused, and told to install the x64 one');
+// The PYTHON decides, not the computer: an x64 Python works on Windows on ARM.
+check(py("s.check_nllb('Windows', 'win-amd64')").length === 0, 'N3b an x64 Python on Windows passes');
+check(py("s._python_build()") === execFileSync('python3', ['-c', 'import sysconfig; print(sysconfig.get_platform())'], { encoding: 'utf8' }).trim(),
+      'N3c the default is the build of the running Python');
+check(py("s.check_nllb('Linux', 'linux-x86_64', '2.27')").some(m => /glibc 2\.28/.test(m)), 'N4  glibc 2.27 is refused');
+check(py("s.check_nllb('Linux', 'linux-x86_64', '2.35')").length === 0, 'N5  glibc 2.35 passes');
 
 console.log('\nwhere setup asks');
 const be = fs.readFileSync(path.join(SRC, 'build_env.py'), 'utf8');

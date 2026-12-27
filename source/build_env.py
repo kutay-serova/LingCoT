@@ -18,11 +18,9 @@
 #     PDF export (fpdf2, python-bidi).  No ML, no large downloads.
 #
 #   nllb
-#     Everything in "minimal", plus the packages needed to run and convert
-#     NLLB-200 offline translation (ctranslate2, sentencepiece, numpy,
-#     huggingface_hub, transformers, torch CPU wheel).  Install is ~500 MB.
-#     After this, `setup.py --nllb` downloads the ~1.2 GB model and converts
-#     it to ~600 MB int8 CTranslate2 weights.
+#     Everything in "minimal", plus the packages needed to run NLLB-200
+#     offline translation (ctranslate2, sentencepiece, numpy; ~40 to 170 MB).
+#     After this, `setup.py --nllb` downloads the converted model, ~630 MB.
 #
 #   pdf
 #     Accepted for old instructions; same as minimal. PDF export (fpdf2,
@@ -63,7 +61,7 @@ Dependency tiers
 ----------------
   minimal  (default)   Ingestion, Google Translate, PDF export.
   nllb                 Everything in minimal, plus offline NLLB translation
-                       (ctranslate2, sentencepiece, transformers, torch, …).
+                       (ctranslate2, sentencepiece, numpy).
   pdf                  Same as minimal; PDF export is in the base install.
 
 Upgrading tiers later is safe: re-run with --tier nllb and
@@ -205,8 +203,7 @@ VALID_TIERS  = (TIER_MINIMAL, TIER_NLLB, TIER_PDF)
 
 # @fn _uv_sync_cmd
 # Marker packages: importable module names that prove an extra is installed.
-# Chosen as the ones with no other source, `torch` also arrives with nllb, but
-# ctranslate2 is unambiguous.
+# Chosen as packages that nothing else installs.
 EXTRA_MARKERS = {
     TIER_NLLB: ("ctranslate2", "sentencepiece"),
 }
@@ -297,9 +294,6 @@ def create_venv_uv(uv: str, tier: str, dev: bool = False) -> bool:
     print()
     print("  Installing packages (uv resolves and locks all versions) …")
     print("  First run downloads wheels from PyPI — subsequent runs use the cache.")
-    if tier == TIER_NLLB:
-        # Heads-up so the user knows this is the ~500 MB path, not ~30 MB.
-        print("  Note: NLLB tier includes torch CPU wheel (~200 MB) and transformers.")
     print()
     result = subprocess.run(sync_cmd, cwd=str(PROJECT_ROOT))
     if result.returncode != 0:
@@ -308,6 +302,19 @@ def create_venv_uv(uv: str, tier: str, dev: bool = False) -> bool:
 
     ok("All packages installed and locked in  uv.lock")
     return True
+
+
+# @fn _pip_install_cmd
+def _pip_install_cmd(deps: list[str]) -> list[str]:
+    """
+    The pip command both pip paths use.
+
+    --prefer-binary takes the newest version that has a ready-made build for
+    this computer. Without it pip takes the newest version of all and compiles
+    it when it has no build, which fails without developer tools: sentencepiece
+    0.2.3 has none for Intel Macs, 0.2.2 does (B-240).
+    """
+    return [str(VENV_PIP), "install", "--quiet", "--prefer-binary"] + deps
 
 
 # @fn create_venv_pip
@@ -351,20 +358,11 @@ def create_venv_pip(tier: str, dev: bool = False) -> bool:
 
     print()
     print(f"  Installing {len(deps)} packages with pip …")
-    if tier == TIER_NLLB:
-        # Without uv's pytorch-cpu index, pip will download the default torch
-        # wheel, which on Linux pulls CUDA libs (~2 GB).  Warn the user so
-        # they can install uv first and avoid the huge download.
-        warn("pip fallback cannot use the CPU-only torch index configured in "
-             "pyproject.toml.  On Linux this may download a ~2 GB CUDA-enabled "
-             "torch wheel instead of the ~200 MB CPU wheel.")
-        info("Install uv first for the fast / small install path:")
-        info("  curl -LsSf https://astral.sh/uv/install.sh | sh")
     print()
 
     if deps:
         result = subprocess.run(
-            [str(VENV_PIP), "install", "--quiet"] + deps,
+            _pip_install_cmd(deps),
             cwd=str(PROJECT_ROOT),
         )
         if result.returncode != 0:
@@ -418,11 +416,9 @@ def sync_existing_venv(tier: str, dev: bool = False) -> bool:
 
     print()
     print(f"  Adding {len(nllb_extras)} NLLB package(s) to existing venv with pip …")
-    warn("pip fallback cannot use the CPU-only torch index — on Linux this may "
-         "pull a ~2 GB CUDA torch wheel.  Install uv to avoid this.")
     print()
     result = subprocess.run(
-        [str(VENV_PIP), "install", "--quiet"] + nllb_extras,
+        _pip_install_cmd(nllb_extras),
         cwd=str(PROJECT_ROOT),
     )
     if result.returncode != 0:
@@ -531,18 +527,10 @@ _CORE_CHECKS = [
 ]
 
 # Additional packages expected in the NLLB tier.
-# Split into "runtime" (needed to RUN NLLB-200) and "conversion" (needed only
-# to download + convert the model once via setup.py --nllb).  We check both
-# because both are installed together by the nllb extra.
-_NLLB_RUNTIME_CHECKS = [
+_NLLB_CHECKS = [
     ("ctranslate2",   "NLLB inference engine"),
     ("sentencepiece", "NLLB tokeniser"),
     ("numpy",         "numerical"),
-]
-_NLLB_CONVERT_CHECKS = [
-    ("huggingface_hub", "HF model downloader"),
-    ("transformers",    "HF model loader (one-time for conversion)"),
-    ("torch",           "required by transformers for .bin loading"),
 ]
 
 
@@ -572,7 +560,7 @@ def check_venv(tier: str = TIER_MINIMAL) -> bool:
     all importable.  Returns True if everything is healthy.
 
     Passing tier="minimal" checks only the core packages.
-    Passing tier="nllb" additionally checks the NLLB runtime + conversion deps.
+    Passing tier="nllb" additionally checks the NLLB packages.
     """
     header(f"Venv health check  (tier: {tier})")
 
@@ -591,13 +579,8 @@ def check_venv(tier: str = TIER_MINIMAL) -> bool:
 
     if tier == TIER_NLLB:
         print()
-        print(_c(BOLD, "  NLLB runtime packages:"))
-        for pkg, desc in _NLLB_RUNTIME_CHECKS:
-            if not _import_check(pkg, desc):
-                all_ok = False
-        print()
-        print(_c(BOLD, "  NLLB conversion packages:"))
-        for pkg, desc in _NLLB_CONVERT_CHECKS:
+        print(_c(BOLD, "  NLLB packages:"))
+        for pkg, desc in _NLLB_CHECKS:
             if not _import_check(pkg, desc):
                 all_ok = False
 
@@ -621,11 +604,10 @@ def show_venv() -> None:
     # "not installed" so the user can see at a glance which tier is active.
     sections = [
         ("Core (minimal tier)",         _CORE_CHECKS),
-        ("NLLB runtime (nllb tier)",    _NLLB_RUNTIME_CHECKS),
-        ("NLLB conversion (nllb tier)", _NLLB_CONVERT_CHECKS),
+        ("NLLB (nllb tier)",            _NLLB_CHECKS),
     ]
     # beautifulsoup4 is imported as "bs4" but listed as "beautifulsoup4" in PyPI
-    display_names = {"bs4": "beautifulsoup4", "huggingface_hub": "huggingface-hub"}
+    display_names = {"bs4": "beautifulsoup4"}
 
     for title, checks in sections:
         print(f"\n  {title}:")
@@ -662,8 +644,8 @@ def parse_args() -> argparse.Namespace:
             "\n"
             "Tiers:\n"
             "  minimal  Ingestion, Google Translate, PDF export (~60 MB)\n"
-            "  nllb     Adds offline NLLB translation deps (~500 MB; plus\n"
-            "           `setup.py --nllb` to download the ~600 MB model)\n"
+            "  nllb     Adds offline NLLB translation deps (~40 to 170 MB; plus\n"
+            "           `setup.py --nllb` to download the ~630 MB model)\n"
             "  pdf      Same as minimal; PDF export is in the base install\n"
             "\n"
             "Upgrade path:  run again with --tier nllb to add NLLB packages\n"
@@ -779,7 +761,7 @@ def main() -> int:
         if args.tier == TIER_NLLB:
             print()
             print("  Next step:  .venv/bin/python3 source/setup.py --nllb")
-            print("              (downloads + converts the NLLB-200 model)")
+            print("              (downloads the NLLB-200 model)")
         return 0
 
     # ── Create fresh venv ───────────────────────────────────────────────────────
@@ -827,7 +809,7 @@ def main() -> int:
             print("    .venv/bin/python3 source/setup.py --nllb")
         else:
             print("  Next step:  download the NLLB-200 model")
-            print("    .venv/bin/python3 source/setup.py --nllb   # ~1.2 GB transient → ~600 MB on disk")
+            print("    .venv/bin/python3 source/setup.py --nllb   # ~630 MB")
     else:
         fail("Some packages failed to install.  Check the errors above.")
         _log.error(f"Some packages failed to install for tier: {args.tier}")

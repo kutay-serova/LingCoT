@@ -1,6 +1,6 @@
 # LingCoT tester build
 
-**Updated:** 2026-12-27 · **Version:** v3.16.7
+**Updated:** 2026-12-27 · **Version:** v3.16.8
 
 This build is for testing. It is complete enough to annotate a real text from
 start to finish; what it needs now is people other than its author doing that.
@@ -9,7 +9,7 @@ start to finish; what it needs now is people other than its author doing that.
 
 | | |
 |---|---|
-| **System** | macOS 11 or later, Apple Silicon or Intel; Python 3.8 or later. Offline translation (NLLB): Apple Silicon only. Full requirements: [setup.md](setup.md#requirements) |
+| **System** | macOS 11 or later, Apple Silicon or Intel; Python 3.8 or later. Full requirements: [setup.md](setup.md#requirements) |
 | **Windows** | 10 or 11, 64-bit, as an untested preview: [Tutorial 3](#3-windows-preview-set-up-and-open) |
 | **Not supported** | Linux, in this build; see Known issues |
 | **Time** | about 10 minutes to install, half an hour for the quickstart |
@@ -140,6 +140,7 @@ Expect problems, and report each one.
 | Setup checks the system first (macOS 11, Python 3.8, 64-bit) and names the one not met; it runs on the Python 3.9 that comes with Apple's developer tools | `setup.command` |
 | Setup creates `LingCoT.app`, which opens without a Terminal window; `setup.command` is the only file macOS asks you to approve | the `LingCoT` folder |
 | **PDF export** is installed by setup; nothing to add first | dictionary browser → **Export PDF** |
+| **Offline translation (NLLB)**: the model is downloaded ready to use, about 0.7 GB instead of 1.2 GB plus a conversion, and now also on Intel Macs. For non-commercial use only (CC BY-NC 4.0) | `setup_NLLB.command` |
 | **Windows preview**: a first build for Windows; `LingCoT.bat` keeps a console open and shows why the app stopped, if it does | [Tutorial 3](#3-windows-preview-set-up-and-open) |
 
 ## Known issues
@@ -149,6 +150,8 @@ Expect problems, and report each one.
 | PDF dictionary export has no page numbers or running header (B-028) | |
 | The native name *словѣньскъ* resolves to Old Russian, never Old Church Slavonic; use the code `cu` (B-035) | |
 | Exports (PDF, LaTeX) are in English whatever the interface language | by decision, for now |
+| Offline translation set up with an earlier build can answer in the wrong language (B-240) | run `setup_NLLB.command` again; it replaces the model |
+| Intel Macs: offline translation is supported but has not been tested on one | say in a report whether it worked |
 | Windows: setup and launch are untested; this is the first run there | [Tutorial 3](#3-windows-preview-set-up-and-open) |
 | Windows: Python 3.14 may not open the LingCoT window: the Windows window backend (pythonnet 3.0.5) supports Python up to 3.13 | install Python 3.13 |
 | Windows: each `.bat` file shows a security warning once | [Tutorial 3](#3-windows-preview-set-up-and-open), step 4 |

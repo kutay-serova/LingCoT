@@ -1,6 +1,6 @@
 # LingCoT: Setup & Running
 
-**Updated:** 2026-12-27 · **Version:** v3.16.7
+**Updated:** 2026-12-27 · **Version:** v3.16.8
 
 ---
 
@@ -13,7 +13,7 @@
 | **Linux** | 64-bit; GTK with WebKit2GTK, or Qt | not supported in this build (B-224) |
 | **Python** | 3.8 or later, 64-bit | [python.org/downloads](https://www.python.org/downloads/) |
 | **Disk** | about 250 MB | plus your corpora |
-| **Offline translation (NLLB)** | Apple Silicon Mac, or 64-bit Windows or Linux (glibc 2.28+) | about 1.1 GB more on disk, 1.2 GB download; 4 GB RAM or more recommended. Not available on Intel Macs yet; online translation works there |
+| **Offline translation (NLLB)** | as above; Linux needs glibc 2.28+, Windows on ARM needs the 64-bit x86 (x64) Python | about 0.8 GB more on disk, 0.7 GB download; 4 GB RAM or more recommended. Intel Macs are supported but not yet tested on one |
 
 Setup checks these before it installs anything and says which one is not met.
 
@@ -98,7 +98,11 @@ The app opens as a native window. No browser needed.
 
 Adds local neural machine translation using NLLB-200. Run after setup is complete.
 
-**What it downloads:** ~1.2 GB (cached in `~/.cache/huggingface/`) → converts to ~600 MB model in `source/models/nllb/`. Also installs ~500 MB of additional packages (ctranslate2, sentencepiece, torch CPU wheel).
+**What it downloads:** the model, ~630 MB, already converted, from [its Hugging Face page](https://huggingface.co/kserova/nllb-200-distilled-600M-ct2-int8) to `source/models/nllb/`; and the packages ctranslate2, sentencepiece and numpy (40 to 170 MB on disk).
+
+**Licence:** the model is Meta's NLLB-200, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), for non-commercial use only. This is separate from LingCoT's own licence.
+
+**Intel Macs** are supported but not yet tested on one; the setup has run with an Intel Python on an Apple Silicon Mac.
 
 **macOS:**
 ```
@@ -112,7 +116,7 @@ double-click setup_NLLB.bat
 
 This does three things in sequence:
 1. Upgrades `.venv/` to the NLLB tier (adds packages on top of the existing venv, no rebuild)
-2. Downloads and converts the NLLB-200-distilled-600M model
+2. Downloads the converted NLLB-200-distilled-600M model and checks every file
 3. Benchmarks your CPU and writes `source/config/annotator_config.json` with optimal thread settings
 
 After running, NLLB is available in both the app (via the local translation server) and the corpus annotation scripts.
@@ -219,15 +223,18 @@ Check that `source/LingCoT.html` and `source/LingCoT.pyw` are both present. Laun
 ```
 
 **NLLB download fails or is interrupted**
-Re-run `setup_NLLB.command` / `setup_NLLB.bat`. HuggingFace Hub resumes partial downloads automatically.
+Re-run `setup_NLLB.command` / `setup_NLLB.bat`. It continues where the download
+stopped, and a model that is already there is not touched until the new one is
+complete and checked.
+
+**Offline translation answers in the wrong language**
+A model set up before v3.16.8 can have its language codes shifted by one
+(B-240). Re-run `setup_NLLB.command` / `setup_NLLB.bat`: it finds such a model
+and replaces it. Those versions also left Meta's original, ~2.5 GB, in
+`~/.cache/huggingface/`; LingCoT no longer uses it.
 
 **Setup stops with "system requirement not met"**
-The message names the requirement; see [Requirements](#requirements). On an Intel
-Mac this is expected for `setup_NLLB.command`: offline translation is not
-available there yet, and online translation is.
-
-**`source/build_env.py` fails on the NLLB tier (torch)**
-Use `setup_NLLB.command` instead of running build_env.py directly. It handles the tier upgrade and model download in the correct order.
+The message names the requirement; see [Requirements](#requirements).
 
 **Offline translation or PDF export stopped working after running setup**
 Fixed in v3.14.81. `uv sync` removes anything outside the tier it is given, so

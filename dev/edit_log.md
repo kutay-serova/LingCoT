@@ -1,5 +1,5 @@
 # LingCoT Edit Log
-**Updated:** 2026-12-27 · **Version:** v3.16.7
+**Updated:** 2026-12-27 · **Version:** v3.16.8
 
 **Earlier entries are archived, verbatim, in `dev/archive/docs/edit_log/`:**
 `edit_log_2026-05_to_2026-06.md` (71 entries, 2026-08-24) and
@@ -13,6 +13,27 @@ and that boundary means something in a way that "50 entries" did not — this li
 said 50 for thirty entries.
 
 **House style:** an entry is *what changed · why · the guard · verification*, a few lines. Reasoning that a future reader needs belongs in a code comment, where it is read at the point of use rather than found by archaeology. The long-form entries below 2026-08-24 predate this rule; they are kept as written.
+
+---
+
+## B-240: offline translation is downloaded ready to use, on Intel Macs too (2026-12-27)
+**Version:** v3.16.8 · **Type:** fix · **Archives:** `dev/archive/changes/nllb-hosted/` (v3.16.7)
+**Touched:** source/setup.py · source/build_env.py · source/sysreq.py · pyproject.toml · uv.lock · setup_NLLB.command · setup_NLLB.bat · README.md · setup.md · TESTERS.md · dev/BUGS.md · dev/PRACTICES.md · dev/tests/sysreq_test.js · dev/tests/venv_tier_test.js · dev/tests/nllb_download_test.py (new)
+**Closed:** B-240
+
+**What changed.**
+- `setup.py --nllb` downloads a converted model from a pinned commit of `kserova/nllb-200-distilled-600M-ct2-int8` instead of converting Meta's. Size and SHA-256 of each file are checked before anything is moved into place; a stopped download continues.
+- `inspect_nllb_folder()` decides whether a model is sound. A faulty one of ours is replaced; a folder the user added is reported, never changed.
+- A failed step exits 1.
+- The `nllb` extra is ctranslate2, sentencepiece and numpy; torch, transformers and huggingface_hub are gone. `uv.lock`: packages removed, ctranslate2 4.3.1 added for Python 3.8 on Intel Macs, 960 KB → 678 KB.
+- pip runs with `--prefer-binary`: sentencepiece 0.2.3 has no build for Intel Macs, and pip tried to compile it.
+- `sysreq.py`: Intel Macs accepted; an ARM Python on Windows refused. README, setup.md, TESTERS and the setup scripts follow, with the model's licence.
+
+**Why.** Setup on Python 3.8 gave a model that translates into the wrong language, and none at all on 3.9 and later. D63: Intel Macs have no current torch.
+
+**Guard.** `nllb_download_test.py` (new) runs `setup.main()` against a local server; 19 of its checks fail on the v3.16.7 `setup.py`. `sysreq_test.js` and `venv_tier_test.js` extended.
+
+**Verification.** `./dev/tests/run_all.sh`: 110 passed; `nllb_diag_test.py` passed; the two Chromium checks were not run (no app code changed). Full setup on copies, then two correct translations through `NLLBBackend`: from Hugging Face on Python 3.9, a cut download continued included; from a local copy of the page on 3.8 and 3.13, Apple Silicon and Intel Python under Rosetta, with uv and with pip. Not run: a real Intel Mac, Windows, Linux.
 
 ---
 

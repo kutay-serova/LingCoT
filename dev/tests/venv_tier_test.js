@@ -121,6 +121,47 @@ console.log('\ninstalled extras survive a lower-tier run');
         'fpdf2 and python-bidi are base dependencies, and there is no pdf extra (B-238)');
 }
 
+console.log('\nthe nllb extra runs the model and does not convert it (B-240)');
+{
+  // Read through build_env.py's own parser: it is what the pip route installs from.
+  const extra = JSON.parse(execFileSync('python3', ['-c', `
+import json, sys, importlib.util as ilu
+sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'source'))})
+spec = ilu.spec_from_file_location('be', ${JSON.stringify(BE)})
+be = ilu.module_from_spec(spec); spec.loader.exec_module(be)
+print(json.dumps({'deps': be._parse_deps_from_pyproject()[1].get('nllb', []),
+                  'checked': [c[0] for c in getattr(be, '_NLLB_CHECKS', [])]}))
+`], { encoding: 'utf8' }).trim());
+  const names = [...new Set(extra.deps.map(d => d.split(/[<>=;\s]/)[0]))].sort();
+  check(names.join() === 'ctranslate2,numpy,sentencepiece',
+        'the extra is ctranslate2, numpy and sentencepiece', `         got: ${names.join(', ')}`);
+  check([...extra.checked].sort().join() === names.join(),
+        'and --check looks for exactly those', `         got: ${extra.checked.join(', ')}`);
+  const markers = extra.deps.filter(d => d.includes(';'));
+  check(markers.length === 3 && markers.every(d => /"[^"]+"\)?$/.test(d)),
+        'every version marker keeps its closing quote through the parser', `         got: ${markers.join(' | ')}`);
+  // Without uv, pip must not pick a version it would have to compile. Both pip
+  // paths are run with subprocess stubbed, and the commands they build are read.
+  const pip = JSON.parse(execFileSync('python3', ['-c', `
+import contextlib, io, json, sys, types, importlib.util as ilu
+sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'source'))})
+spec = ilu.spec_from_file_location('be', ${JSON.stringify(BE)})
+be = ilu.module_from_spec(spec); spec.loader.exec_module(be)
+cmds = []
+be.subprocess = types.SimpleNamespace(run=lambda c, **k: cmds.append([str(x) for x in c]) or types.SimpleNamespace(returncode=0))
+be.find_uv = lambda: None
+be.detect_installed_extras = lambda: set()
+with contextlib.redirect_stdout(io.StringIO()):
+    be.create_venv_pip('nllb'); be.sync_existing_venv('nllb')
+print(json.dumps([c for c in cmds if any(a.startswith('sentencepiece') for a in c)]))
+`], { encoding: 'utf8' }).trim());
+  check(pip.length === 2 && pip.every(c => c.includes('--prefer-binary')),
+        'both pip paths prefer a version with a ready-made build', `         got: ${JSON.stringify(pip)}`);
+  const lock = fs.readFileSync(path.join(ROOT, 'uv.lock'), 'utf8');
+  const heavy = ['torch', 'transformers', 'huggingface-hub', 'tokenizers'].filter(n => lock.includes(`name = "${n}"`));
+  check(heavy.length === 0, 'uv.lock holds no conversion packages', `         found: ${heavy.join(', ')}`);
+}
+
 console.log('\ndetection actually looks at disk');
 {
   check(r.detected !== null,

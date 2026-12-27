@@ -1,5 +1,5 @@
 # LingCoT: Consolidated Dev Plan
-**Updated:** 2026-12-27 · **Version:** v3.16.7
+**Updated:** 2026-12-27 · **Version:** v3.16.8
 
 | § | What is in it |
 |---|---|
