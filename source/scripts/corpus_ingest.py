@@ -128,7 +128,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-from typing import Optional
+# Python 3.8 has no `list[str]`, so annotations here use the typing names.
+from typing import FrozenSet, List, Optional
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 # log_setup.py lives in source/ (two levels up from source/scripts/).
@@ -310,7 +311,7 @@ def normalize_text(text: str) -> str:
 
 # Terminal punctuation across many writing systems
 # (mirrors TERM_PUNCT in LingCoT.html splitIntoSentences)
-_TERM_PUNCT: frozenset[str] = frozenset({
+_TERM_PUNCT: FrozenSet[str] = frozenset({
     '.',  '!',  '?',        # Latin / ASCII
     '\u3002',               # CJK Ideographic Full Stop          。
     '\uFF01',               # Fullwidth Exclamation Mark          ！
@@ -331,7 +332,7 @@ _TERM_PUNCT: frozenset[str] = frozenset({
 
 # Closing quotes / brackets absorbed after terminal punctuation
 # (mirrors CLOSE_QUOT in LingCoT.html splitIntoSentences)
-_CLOSE_QUOT: frozenset[str] = frozenset({
+_CLOSE_QUOT: FrozenSet[str] = frozenset({
     '\u201C', '\u201D',     # "Left / Right Double Quotation Marks"
     '\u2018', '\u2019',     # 'Left / Right Single Quotation Marks'
     ')', ']',               # ASCII parenthesis / bracket
@@ -345,7 +346,7 @@ _CLOSE_QUOT: frozenset[str] = frozenset({
 
 
 # @fn split_sentences
-def split_sentences(text: str) -> list[str]:
+def split_sentences(text: str) -> List[str]:
     """
     Character-by-character sentence splitter (port of splitIntoSentences).
 
@@ -362,8 +363,8 @@ def split_sentences(text: str) -> list[str]:
     if not text or not text.strip():
         return []
 
-    results: list[str] = []
-    buf: list[str] = []
+    results: List[str] = []
+    buf: List[str] = []
     chars = list(text)
     i = 0
 
@@ -431,7 +432,7 @@ def text_uses_spaces(text: str) -> bool:
 
 
 # @fn split_paragraphs
-def split_paragraphs(section_text: str) -> list[str]:
+def split_paragraphs(section_text: str) -> List[str]:
     """
     Split a section's text into paragraph strings on blank lines.
 
@@ -440,7 +441,7 @@ def split_paragraphs(section_text: str) -> list[str]:
     splitter.
     """
     raw_groups = re.split(r'\n[ \t]*\n+', section_text)
-    paragraphs: list[str] = []
+    paragraphs: List[str] = []
     for group in raw_groups:
         # Join hard-wrapped lines within each paragraph group
         joined = ' '.join(line.strip() for line in group.splitlines() if line.strip())
@@ -469,7 +470,7 @@ class RawDocument:
     language:     Optional[str]
     source:       Optional[str]
     content_date: Optional[str]
-    sections:     list[RawSection] = field(default_factory=list)
+    sections:     List[RawSection] = field(default_factory=list)
 
 
 # ── File readers ───────────────────────────────────────────────────────────────
@@ -559,15 +560,15 @@ class TxtReader(BaseReader):
             f"Could not decode '{path}' with utf-8-sig, utf-8, utf-16, or latin-1."
         )
 
-    def _detect_sections(self, text: str) -> list[RawSection]:
+    def _detect_sections(self, text: str) -> List[RawSection]:
         """
         Walk the file line by line.  Each heading flushes the accumulated
         body text as a completed RawSection, then starts a new one.
         """
         lines = text.splitlines()
-        sections: list[RawSection] = []
+        sections: List[RawSection] = []
         current_title: Optional[str] = None
-        current_lines: list[str] = []
+        current_lines: List[str] = []
 
         for line in lines:
             stripped = line.strip()
@@ -642,7 +643,7 @@ class EpubReader(BaseReader):
         pub_date  = self._meta(book, 'date')
 
         # ── Extract sections from spine documents ─────────────────────────────
-        sections: list[RawSection] = []
+        sections: List[RawSection] = []
         for item in book.get_items_of_type(ebooklib.ITEM_DOCUMENT):
             soup = BeautifulSoup(item.get_content(), 'html.parser')
 
@@ -655,7 +656,7 @@ class EpubReader(BaseReader):
                 tag.decompose()
 
             # Collect block-level elements as paragraph-separated text
-            blocks: list[str] = []
+            blocks: List[str] = []
             for elem in soup.find_all(['p', 'div', 'blockquote', 'li', 'td']):
                 part = elem.get_text(separator=' ', strip=True)
                 if part:
@@ -690,7 +691,7 @@ class EpubReader(BaseReader):
 
 
 # Reader registry, add new readers here; order determines priority
-_READERS: list[BaseReader] = [TxtReader(), EpubReader()]
+_READERS: List[BaseReader] = [TxtReader(), EpubReader()]
 
 
 # @fn get_reader
@@ -746,7 +747,7 @@ class BaseProcessor(ABC):
     def process_document(self, doc: dict, config: Config) -> dict:
         return doc
 
-    def process_sentences_batch(self, sentences: list[dict], config: Config) -> list[dict]:
+    def process_sentences_batch(self, sentences: List[dict], config: Config) -> List[dict]:
         """
         Process all sentences in a paragraph (and their words).
         Default: applies process_sentence then process_word one by one.
@@ -783,13 +784,13 @@ class AutoMorphemeProcessor(BaseProcessor):
 
 
 # Processor registry, determines execution order.
-_ALL_PROCESSORS: list[BaseProcessor] = [
+_ALL_PROCESSORS: List[BaseProcessor] = [
     AutoMorphemeProcessor(),
 ]
 
 
 # @fn build_pipeline
-def build_pipeline(config: Config) -> list[BaseProcessor]:
+def build_pipeline(config: Config) -> List[BaseProcessor]:
     """
     Return the subset of _ALL_PROCESSORS enabled by the current config.
     Does not yet filter out unimplemented processors, they will raise
@@ -961,7 +962,7 @@ class CorpusBuilder:
     #   languages; produced by word-processors and some keyboard layouts)
     #   '\u2010'          – Hyphen ‐  (the "true" Unicode hyphen)
     #   '\u2011'          – Non-Breaking Hyphen ‑  (same as above, non-breaking)
-    _INTERNAL_KEEP: frozenset[str] = frozenset({
+    _INTERNAL_KEEP: FrozenSet[str] = frozenset({
         '-',       # U+002D  ASCII hyphen-minus
         '.',       # U+002E  full stop / decimal dot
         "'",       # U+0027  ASCII apostrophe
@@ -972,7 +973,7 @@ class CorpusBuilder:
     })
 
     @staticmethod
-    def _split_punct_from_token(token: str) -> list[str]:
+    def _split_punct_from_token(token: str) -> List[str]:
         """
         Split a whitespace-delimited token into word and punctuation forms.
 
@@ -997,7 +998,7 @@ class CorpusBuilder:
         """
         is_word = CorpusBuilder._is_word_char
         keep    = CorpusBuilder._INTERNAL_KEEP
-        result: list[str] = []
+        result: List[str] = []
         current = ''
 
         for i, ch in enumerate(token):

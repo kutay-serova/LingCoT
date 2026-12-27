@@ -2,7 +2,7 @@
 
 **LingCoT is an open-source tool for annotating linguistic corpora.**
 
-**Updated:** 2026-12-25 · **Version:** v3.16.5
+**Updated:** 2026-12-27 · **Version:** v3.16.6
 
 > **Status: in development.** No stable release has been cut. The application is
 > in daily use on the author's own corpora and the data format is settled enough
@@ -43,7 +43,7 @@ unavailable, in fieldwork situations especially. This is a tool for
 documentation, analysis, and helping academic and community-oriented linguistic
 work and research.
 
-LingCoT is written for Windows, macOS and Linux. It needs Python 3.9 or later and
+LingCoT is written for Windows, macOS and Linux. It needs Python 3.8 or later and
 macOS 11, Windows 10 or a current Linux (see [Requirements](#requirements));
 setup installs everything else for you. **The current tester build is for
 macOS**, with a first, untested Windows preview; on Linux the app does not open
@@ -149,7 +149,7 @@ Apple's Command Line Tools; that is needed once.
 | **macOS** | 11 Big Sur, Apple Silicon or Intel | tested on 14 and 26 |
 | **Windows** | 10 or 11, 64-bit | preview, first tester run in v3.16.2; use Python 3.13 or earlier |
 | **Linux** | 64-bit; GTK with WebKit2GTK, or Qt | not supported in this build (B-224) |
-| **Python** | 3.9 or later, 64-bit | [python.org/downloads](https://www.python.org/downloads/) |
+| **Python** | 3.8 or later, 64-bit | [python.org/downloads](https://www.python.org/downloads/) |
 | **Disk** | about 250 MB | plus your corpora |
 | **Offline translation (NLLB)** | Apple Silicon Mac, or 64-bit Windows or Linux (glibc 2.28+) | about 1.1 GB more on disk, 1.2 GB download; 4 GB RAM or more recommended. Not available on Intel Macs yet; online translation works there |
 

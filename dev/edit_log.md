@@ -1,5 +1,5 @@
 # LingCoT Edit Log
-**Updated:** 2026-12-25 · **Version:** v3.16.5
+**Updated:** 2026-12-27 · **Version:** v3.16.6
 
 **Earlier entries are archived, verbatim, in `dev/archive/docs/edit_log/`:**
 `edit_log_2026-05_to_2026-06.md` (71 entries, 2026-08-24) and
@@ -13,6 +13,25 @@ and that boundary means something in a way that "50 entries" did not — this li
 said 50 for thirty entries.
 
 **House style:** an entry is *what changed · why · the guard · verification*, a few lines. Reasoning that a future reader needs belongs in a code comment, where it is read at the point of use rather than found by archaeology. The long-form entries below 2026-08-24 predate this rule; they are kept as written.
+
+---
+
+## B-239: the tracker's × shows on macOS 11 to 12.2; LingCoT runs on Python 3.8 (2026-12-27)
+**Version:** v3.16.6 · **Type:** fix · **Archives:** `dev/archive/changes/py38-focus-hover/` (v3.16.5)
+**Touched:** source/LingCoT.css · source/sysreq.py · source/setup.py · source/build_env.py · source/scripts/corpus_ingest.py · source/scripts/corpus_annotate.py · source/scripts/corpus_optimize.py · pyproject.toml · uv.lock · README.md · setup.md · TESTERS.md · dev/BUGS.md · dev/tests/sysreq_test.js
+**Closed:** B-239
+
+**What changed.**
+- `LingCoT.css`: eight rules that listed `:hover` and `:focus-visible` together are split in two each. The look is unchanged where both were already understood.
+- Minimum Python 3.9 → 3.8: `sysreq.py`, `setup.py`, `pyproject.toml`, README, setup.md, TESTERS. The three `corpus_*.py` scripts use `typing` names (`List`, `Dict`) in annotations; no behaviour change.
+- `pyproject.toml`, Python 3.8 only: `ctranslate2` below 4.6 with `protobuf` (offline translation); on macOS `pyobjc-core` below 11, and on Apple Silicon `lxml` below 5.1.1, the last versions with ready-made builds.
+- `uv.lock` regenerated: versions added for 3.8, none changed for 3.9 and later. 666 KB → 960 KB.
+
+**Why.** D63, the author's request to support older systems. The hidden × was found by reading the CSS during that check.
+
+**Guard.** `sysreq_test.js`: 3.7 refused and 3.8 accepted; `sysreq.py` and `pyproject.toml` agree on the minimum; no `list[...]` annotation is evaluated on import; no `:focus-visible` shares a rule with another selector. The last two fail on the pre-change files.
+
+**Verification.** `./dev/tests/run_all.sh`: 109 passed; `nllb_diag_test.py` passed; the two Chromium checks were not run. On copies (Linux): fresh setup under Python 3.8 (uv, and pip), 3.9 and 3.13 (uv); on each, all modules import, a TXT and an EPUB ingest with the same result, and a PDF exports. Under 3.8 the NLLB tier installs, and a small stand-in model converts and runs. Not run: the app window on Python 3.8, anything on macOS 11 to 12, the real NLLB model on 3.8.
 
 ---
 

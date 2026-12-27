@@ -2,7 +2,7 @@
 name = "corpus-builder"
 version = "1.2.0"
 description = "Linguistic corpus builder — ingestion, translation, and glossing pipeline"
-requires-python = ">=3.9"
+requires-python = ">=3.8"
 
 # ── Dependency tiers ───────────────────────────────────────────────────────────
 #
@@ -47,6 +47,15 @@ dependencies = [
     # Base install since v3.16.3 (B-238); was the "pdf" extra.
     "fpdf2>=2.7",                # PDF generation (pure Python, TTF fonts)
     "python-bidi>=0.6",          # bidi reordering for RTL text before fpdf2 draws it
+
+    # ── Python 3.8 on macOS ───────────────────────────────────────────────────
+    # The last versions with a ready-made build; newer ones would be compiled on
+    # the user's Mac during setup. The >=11 line keeps the older version from
+    # being locked for every Python. Single quotes outside, because build_env.py's
+    # parser strips a trailing one.
+    'pyobjc-core>=10.3,<11; python_version < "3.9" and sys_platform == "darwin"',
+    'pyobjc-core>=11; python_version >= "3.9" and sys_platform == "darwin"',
+    'lxml>=4.9,<5.1.1; python_version < "3.9" and sys_platform == "darwin" and platform_machine == "arm64"',
 ]
 
 # ── Optional extras ────────────────────────────────────────────────────────────
@@ -62,7 +71,11 @@ dependencies = [
 # After installing, download the model weights:
 #     .venv/bin/python3 setup.py --nllb   (~1.2 GB transient → ~600 MB on disk)
 nllb = [
-    "ctranslate2>=4.7,<5",       # fast inference engine for NLLB-200 (runtime)
+    # Python 3.8 gets the last ctranslate2 line built for it. Its transformers
+    # version also needs protobuf to read the tokenizer during conversion.
+    'ctranslate2>=4.7,<5; python_version >= "3.9"',   # fast inference engine for NLLB-200 (runtime)
+    'ctranslate2>=4.3,<4.6; python_version < "3.9"',
+    'protobuf>=3.20; python_version < "3.9"',
     "sentencepiece>=0.2",        # FLORES-200 / NLLB tokeniser     (runtime)
     "numpy>=1.24,<3",            # numerical; 1.24+ satisfies both torch and ct2 4.x
     "huggingface_hub>=0.24",     # snapshot_download for HF model (one-time use)

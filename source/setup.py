@@ -19,7 +19,7 @@
 #   translation without separately re-running build_env.py).
 #
 # STRUCTURE
-#   check_python(), verifies Python >= 3.9
+#   check_python(), verifies Python >= 3.8
 #   check_nllb_packages(), verifies the venv is on the nllb tier
 #   check_nllb_model(), verifies models/nllb/ directory and weights
 #   check_config(), checks annotator_config.json
@@ -271,11 +271,11 @@ def ask(prompt: str) -> bool:
 
 # @fn check_python
 def check_python() -> bool:
-    """Python ≥ 3.9 required."""
+    """Python ≥ 3.8 required."""
     header("Python version")
     major, minor = sys.version_info[:2]
-    if major < 3 or (major == 3 and minor < 9):
-        missing(f"Python {major}.{minor} detected — Python 3.9+ required.")
+    if major < 3 or (major == 3 and minor < 8):
+        missing(f"Python {major}.{minor} detected — Python 3.8+ required.")
         return False
     ok(f"Python {major}.{minor}")
     return True
@@ -478,7 +478,7 @@ def ensure_nllb_packages() -> bool:
     if not build_env.exists():
         missing(f"build_env.py not found at {build_env}")
         info("Cannot auto-upgrade.  Reinstall the project files or run manually:")
-        info(f"  {sys.executable} -m pip install 'ctranslate2>=4.7,<5' sentencepiece numpy "
+        info(f"  {sys.executable} -m pip install 'ctranslate2>=4.3,<5' sentencepiece numpy "
              "huggingface_hub transformers torch")
         return False
 

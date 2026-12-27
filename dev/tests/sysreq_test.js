@@ -3,11 +3,13 @@
    sysreq_test.js, setup refuses unsupported systems before installing anything
    Run:  node dev/tests/sysreq_test.js
    =============================================================================
-   source/sysreq.py holds the minimums (Python 3.9, macOS 11, Windows 10, 64-bit;
+   source/sysreq.py holds the minimums (Python 3.8, macOS 11, Windows 10, 64-bit;
    NLLB: no Intel Mac, glibc 2.28 on Linux). The checks are executed with
    overridden system values; build_env.py and setup.py are read for where they
    call them. B-236: build_env.py used `str | None` in signatures and could not
-   be imported by the Python 3.9 its own pyproject.toml declares supported.
+   be imported by the Python 3.9 its own pyproject.toml declared supported.
+   B-239: the CSS paired `:hover` with `:focus-visible` in one rule, which the
+   web engine of the oldest supported macOS discards whole.
    ============================================================================= */
 
 const fs = require('fs'), path = require('path');
@@ -25,7 +27,10 @@ const py = expr => JSON.parse(execFileSync('python3', ['-c',
 
 console.log('\nthe minimums');
 check(py("s.check_base('Darwin', (3,13), (14,5), None, 64)").length === 0, 'R1  macOS 14, Python 3.13, 64-bit passes');
-check(py("s.check_base('Darwin', (3,8), (14,5), None, 64)").some(m => /Python 3\.9/.test(m)), 'R2  Python 3.8 is refused, naming 3.9');
+check(py("s.check_base('Darwin', (3,7), (14,5), None, 64)").some(m => /Python 3\.8/.test(m)), 'R2  Python 3.7 is refused, naming 3.8');
+check(py("s.check_base('Darwin', (3,8), (14,5), None, 64)").length === 0, 'R2b Python 3.8 passes');
+const pyproject = fs.readFileSync(path.join(ROOT, 'pyproject.toml'), 'utf8');
+check(pyproject.includes(`requires-python = ">=${py('s.MIN_PYTHON').join('.')}"`), 'R2c pyproject.toml declares the same minimum Python');
 check(py("s.check_base('Darwin', (3,13), (10,15), None, 64)").some(m => /macOS 11/.test(m)), 'R3  macOS 10.15 is refused');
 check(py("s.check_base('Darwin', (3,13), (10,16), None, 64)").length === 0, 'R4  10.16 (Big Sur seen through an old SDK) counts as 11');
 check(py("s.check_base('Windows', (3,12), None, 6, 64)").some(m => /Windows 10/.test(m)), 'R5  Windows 7/8.1 (major 6) is refused');
@@ -55,17 +60,20 @@ check(dl.indexOf('sysreq.check_nllb()') !== -1 && dl.indexOf('sysreq.check_nllb(
       'W3  the NLLB download checks before installing packages');
 
 console.log('\nevery source module imports under the oldest supported Python (B-236)');
-// Python 3.9 evaluates annotations when a def or class body runs, so `X | Y` there
-// raises TypeError on import unless the module has the __future__ import.
+// Python evaluates annotations when a def or class body runs, so `X | Y` (before
+// 3.10) and `list[str]` (before 3.9) there raise TypeError on import unless the
+// module has the __future__ import.
 // Annotations inside function bodies are never evaluated and are skipped.
 // The __future__ import is not safe with @dataclass in a module loaded by file
-// path (workspace_test.js loads corpus_ingest.py that way): use Optional there.
+// path (workspace_test.js loads corpus_ingest.py that way): use typing names there.
 // Read with ast, so signatures split over several lines are covered too.
 const UNION_SCAN = `
 import ast, json, sys
 def unions(node):
     return [n.lineno for n in ast.walk(node)
-            if isinstance(n, ast.BinOp) and isinstance(n.op, ast.BitOr)] if node else []
+            if (isinstance(n, ast.BinOp) and isinstance(n.op, ast.BitOr))
+            or (isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name)
+                and n.value.id in ('list', 'dict', 'set', 'tuple', 'frozenset', 'type'))] if node else []
 out = {}
 for f in sys.argv[1:]:
     tree = ast.parse(open(f, encoding='utf8').read())
@@ -103,9 +111,18 @@ const unionHits = JSON.parse(execFileSync('python3', ['-c', UNION_SCAN, ...pyFil
 check(pyFiles.length >= 12, `I0  ${pyFiles.length} modules scanned under source/`);
 for (const f of pyFiles) {
   const lines = unionHits[f], rel = path.relative(SRC, f);
-  check(!lines.length, `I   ${rel}: no \`X | Y\` annotation evaluated on import`,
-        lines.length ? `lines ${lines.join(', ')}; use Optional[...], or the __future__ import in a module without dataclasses` : '');
+  check(!lines.length, `I   ${rel}: no \`X | Y\` or \`list[...]\` annotation evaluated on import`,
+        lines.length ? `lines ${lines.join(', ')}; use Optional[...] and List[...], or the __future__ import in a module without dataclasses` : '');
 }
+
+console.log('\nthe CSS on the oldest supported web engine (B-239)');
+// Safari before 15.4 (macOS 11 to 12.2) does not know :focus-visible, and one
+// unknown selector discards the whole rule, so it may only stand in a rule alone.
+const css = fs.readFileSync(path.join(SRC, 'LingCoT.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const withFocus = [...css.matchAll(/([^{}]+)\{/g)].map(m => m[1].trim()).filter(s => s.includes(':focus-visible'));
+const mixed = withFocus.filter(s => s.split(',').some(x => !x.includes(':focus-visible')));
+check(withFocus.length >= 12, `C0  ${withFocus.length} rules use :focus-visible`);
+check(!mixed.length, 'C1  none shares its rule with another selector', mixed.join(' ; '));
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

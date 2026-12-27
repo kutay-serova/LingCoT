@@ -98,7 +98,8 @@ Uses sys.prefix (not sys.executable) to detect venv activation reliably even
 when the venv Python is a symlink to the system binary.
 """
 
-# B-236: lets the `str | None` annotations below import under Python 3.9.
+# B-236: lets the `str | None` and `list[str]` annotations below import
+# under Python 3.8 and 3.9.
 from __future__ import annotations
 
 import argparse

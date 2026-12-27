@@ -1,6 +1,6 @@
 # LingCoT — Quickstart
 
-**Updated:** 2026-12-25 · **Version:** v3.16.5
+**Updated:** 2026-12-27 · **Version:** v3.16.6
 
 **A guided first session.** You will build a corpus from your own text and try
 each of the things LingCoT does: glossing, the dictionary, translation,

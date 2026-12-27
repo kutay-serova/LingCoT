@@ -2065,7 +2065,10 @@ details.prov-morpheme-inline {
   color: var(--dict-accent); font-size: 0.78rem; padding: 2px 7px; cursor: pointer;
   opacity: 0.75; white-space: nowrap;
 }
-.pk-edit:hover, .pk-edit:focus-visible {
+.pk-edit:hover {
+  opacity: 1; border-color: var(--dict-accent); background: var(--surface-dim);
+}
+.pk-edit:focus-visible {
   opacity: 1; border-color: var(--dict-accent); background: var(--surface-dim);
 }
 
@@ -3051,7 +3054,8 @@ details.prov-morpheme-inline {
   font-family: var(--font); font-size: 0.82rem; color: var(--text);
   cursor: pointer; transition: box-shadow .12s, background .12s;
 }
-.amb-row:hover, .amb-row:focus-visible { box-shadow: 0 0 0 1px var(--dict-accent); outline: none; }
+.amb-row:hover { box-shadow: 0 0 0 1px var(--dict-accent); outline: none; }
+.amb-row:focus-visible { box-shadow: 0 0 0 1px var(--dict-accent); outline: none; }
 .amb-form    { font-family: var(--mono); font-size: 0.95rem; font-weight: 600; color: var(--text); }
 .amb-mid     { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .amb-gloss   { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); font-weight: 500; }
@@ -3062,7 +3066,8 @@ details.prov-morpheme-inline {
   font-size: 0.75rem; color: var(--dict-accent); border: 1px solid var(--dict-accent);
   border-radius: 99px; padding: 3px 11px; white-space: nowrap; transition: background .12s, color .12s;
 }
-.amb-row:hover .amb-pick, .amb-row:focus-visible .amb-pick { background: var(--dict-accent); color: var(--on-accent); }
+.amb-row:hover .amb-pick { background: var(--dict-accent); color: var(--on-accent); }
+.amb-row:focus-visible .amb-pick { background: var(--dict-accent); color: var(--on-accent); }
 
 .amb-foot { padding: 6px 14px; border-top: 1px solid var(--dict-accent); display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .amb-new  { font-size: 0.76rem; color: var(--dict-accent); background: none; border: none;
@@ -3086,7 +3091,8 @@ details.prov-morpheme-inline {
 .lex-card-not  { font-size: 0.76rem; color: var(--dict-accent); background: none; border: none;
                  padding: 0; cursor: pointer; opacity: .85; font-family: var(--font);
                  text-decoration: underline; text-underline-offset: 2px; }
-.lex-card-not:hover, .lex-card-not:focus-visible { opacity: 1; }
+.lex-card-not:hover { opacity: 1; }
+.lex-card-not:focus-visible { opacity: 1; }
 
 /* ── D35 B5: the lemma group view (v3.14.282) ────────────────────────────────
    A lemma is not a dictionary entry (A2), so this is not the dict view with a
@@ -3114,7 +3120,8 @@ details.prov-morpheme-inline {
           border-radius: var(--r); background: var(--surface); border: 1px solid transparent;
           font-family: var(--font); font-size: 0.82rem; color: var(--text); cursor: pointer;
           transition: box-shadow .12s; }
-.lg-row:hover, .lg-row:focus-visible { box-shadow: 0 0 0 1px var(--dict-accent); outline: none; }
+.lg-row:hover { box-shadow: 0 0 0 1px var(--dict-accent); outline: none; }
+.lg-row:focus-visible { box-shadow: 0 0 0 1px var(--dict-accent); outline: none; }
 .lg-form  { font-family: var(--mono); font-size: 0.95rem; font-weight: 600; }
 .lg-mid   { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .lg-gloss { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); font-weight: 500; }
@@ -3132,14 +3139,16 @@ details.prov-morpheme-inline {
 .lg-del { margin-left: auto; font-size: 0.76rem; font-family: var(--font);
           color: var(--danger); background: none; border: 1px solid var(--danger);
           border-radius: var(--r); padding: 3px 11px; cursor: pointer; }
-.lg-del:hover, .lg-del:focus-visible { background: var(--danger); color: var(--on-accent); }
+.lg-del:hover { background: var(--danger); color: var(--on-accent); }
+.lg-del:focus-visible { background: var(--danger); color: var(--on-accent); }
 
 /* The lemma value on the Lexicon card navigates; it read as plain text until
    B5 gave it somewhere to go. */
 .lg-link { background: none; border: none; padding: 0; cursor: pointer;
            font-family: var(--mono); font-size: inherit; color: var(--dict-accent);
            text-decoration: underline; text-underline-offset: 2px; text-align: left; }
-.lg-link:hover, .lg-link:focus-visible { color: var(--text); }
+.lg-link:hover { color: var(--text); }
+.lg-link:focus-visible { color: var(--text); }
 
 /* ── D34 progress panel (v3.14.308) ───────────────────────────────────────────
    The queue, decided at v3.14.305. Colour comes from the same tokens the rest of
@@ -3205,7 +3214,11 @@ details.prov-morpheme-inline {
   color: var(--text-muted); padding: 3px 4px; border-radius: 4px;
   display: flex; opacity: 0;
 }
-.gq-wrap:hover .gq-off, .gq-off:focus-visible { opacity: 1; }
+/* Separate rules: an engine without :focus-visible (Safari before 15.4, so macOS
+   11 to 12.2) drops the whole rule if it shares a selector list, and the × never
+   showed there. The same goes for every :focus-visible in this file. B-239. */
+.gq-wrap:hover .gq-off { opacity: 1; }
+.gq-off:focus-visible { opacity: 1; }
 .gq-off:hover { color: var(--danger); background: var(--surface-dim); }
 
 /* The fold's buttons stay visible: it is the list you open in order to change

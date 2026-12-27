@@ -1,6 +1,6 @@
 # samples/: corpora that ship with the application
 
-**Updated:** 2026-12-25 · **Version:** v3.16.5
+**Updated:** 2026-12-27 · **Version:** v3.16.6
 
 **Everything in this folder is public.** It is inside the Git repository, under
 the MIT licence. Nothing here may contain real fieldwork, and no participants

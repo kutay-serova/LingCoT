@@ -6,7 +6,7 @@ Each check returns a list of messages; an empty list means the system qualifies.
 Kept to Python 3.6 syntax so it can run, and refuse, under an old interpreter.
 
 Where the minimums come from:
-  Python 3.9      pyproject.toml requires-python
+  Python 3.8      pyproject.toml requires-python; pywebview does not import on 3.7
   macOS 11        ctranslate2 wheels (macOS 11+); the app's CSS and JS need the
                   WebKit of Safari 14.1 or later
   Windows 10      WebView2 for Windows 7 and 8.1 stopped at version 109;
@@ -21,7 +21,7 @@ import platform
 import struct
 import sys
 
-MIN_PYTHON = (3, 9)
+MIN_PYTHON = (3, 8)
 MIN_MACOS = (11, 0)
 MIN_WINDOWS_MAJOR = 10
 MIN_GLIBC_NLLB = (2, 28)

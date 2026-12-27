@@ -1,6 +1,6 @@
 # LingCoT tester build
 
-**Updated:** 2026-12-25 · **Version:** v3.16.5
+**Updated:** 2026-12-27 · **Version:** v3.16.6
 
 This build is for testing. It is complete enough to annotate a real text from
 start to finish; what it needs now is people other than its author doing that.
@@ -9,7 +9,7 @@ start to finish; what it needs now is people other than its author doing that.
 
 | | |
 |---|---|
-| **System** | macOS 11 or later, Apple Silicon or Intel; Python 3.9 or later. Offline translation (NLLB): Apple Silicon only. Full requirements: [setup.md](setup.md#requirements) |
+| **System** | macOS 11 or later, Apple Silicon or Intel; Python 3.8 or later. Offline translation (NLLB): Apple Silicon only. Full requirements: [setup.md](setup.md#requirements) |
 | **Windows** | 10 or 11, 64-bit, as an untested preview: [Tutorial 3](#3-windows-preview-set-up-and-open) |
 | **Not supported** | Linux, in this build; see Known issues |
 | **Time** | about 10 minutes to install, half an hour for the quickstart |
@@ -66,7 +66,7 @@ folder. If you move the `LingCoT` folder later, run `setup.command` again.
 |---|---|---|
 | A dialog: the `python3` command requires the command line developer tools | no Python on this Mac | [A](#a-install-apples-developer-tools) |
 | Terminal: *Python 3 is not installed on this machine*, and python.org opens | no Python on this Mac | [B](#b-install-python-from-pythonorg) |
-| Terminal: *Python 3.9 or later is needed; this is Python 3.x* | Python too old | [B](#b-install-python-from-pythonorg) |
+| Terminal: *Python 3.8 or later is needed; this is Python 3.x* | Python too old | [B](#b-install-python-from-pythonorg) |
 | Terminal: *macOS 11 or later is needed* | Mac too old | this build cannot run on it; say so in a report |
 | Terminal: *Setup failed*, for any other reason | | send a report with `logs/setup.log` from the `LingCoT` folder |
 
@@ -91,7 +91,7 @@ folder. If you move the `LingCoT` folder later, run `setup.command` again.
    and continues from [Tutorial 1, step 4](#1-download-set-up-and-open).
 
 To check which Python setup will use: open **Terminal** (in Applications →
-Utilities) and type `python3 --version`. 3.9 or later works.
+Utilities) and type `python3 --version`. 3.8 or later works.
 
 ### 3. Windows preview: set up and open
 
@@ -137,7 +137,7 @@ Expect problems, and report each one.
 | **Repeated sentences**: a sentence with the same text as an annotated one is offered its translation, transliteration and word analyses, and can copy them after a review | the sentence and word editors |
 | Machine translation writes into English when a corpus has no translation language set | the corpus's **Translation language** field |
 | Settings and tags you add to the POS and morpheme-type lists are kept in `LingCoT-Data`, so an update does not reset them | |
-| Setup checks the system first (macOS 11, Python 3.9, 64-bit) and names the one not met; it runs on the Python 3.9 that comes with Apple's developer tools | `setup.command` |
+| Setup checks the system first (macOS 11, Python 3.8, 64-bit) and names the one not met; it runs on the Python 3.9 that comes with Apple's developer tools | `setup.command` |
 | Setup creates `LingCoT.app`, which opens without a Terminal window; `setup.command` is the only file macOS asks you to approve | the `LingCoT` folder |
 | **PDF export** is installed by setup; nothing to add first | dictionary browser → **Export PDF** |
 | **Windows preview**: a first build for Windows; `LingCoT.bat` keeps a console open and shows why the app stopped, if it does | [Tutorial 3](#3-windows-preview-set-up-and-open) |

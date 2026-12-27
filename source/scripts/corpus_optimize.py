@@ -133,7 +133,8 @@ import sys
 import time
 from datetime import date
 from pathlib import Path
-from typing import Optional
+# Python 3.8 has no `list[str]`, so annotations here use the typing names.
+from typing import Dict, List, Optional, Tuple
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 # log_setup.py lives in source/ (two levels up from source/scripts/).
@@ -149,7 +150,7 @@ _log = _setup_logger(Path(__file__).parent.parent.parent, prefix='scripts')
 # NLLB uses one shared model for all languages, so benchmarking with any language
 # gives a representative throughput estimate for the others.
 
-_BUILTIN_SAMPLES: dict[str, list[str]] = {
+_BUILTIN_SAMPLES: Dict[str, List[str]] = {
     "zho_Hant": [
         "做完黑市的交易，我們去市長家後門，打算賣掉剩下的那半草莓。",
         "市長的女兒馬奇為我們打開門。",
@@ -220,7 +221,7 @@ _BUILTIN_SAMPLES: dict[str, list[str]] = {
 
 # Maps ISO 639-3 / BCP-47 source codes → NLLB flores200 codes.
 # Used to resolve --sample-lang to the correct NLLB language token.
-_ISO3_TO_NLLB: dict[str, str] = {
+_ISO3_TO_NLLB: Dict[str, str] = {
     'zho': 'zho_Hant', 'chi': 'zho_Hant', 'zh': 'zho_Hant',
     'zh-tw': 'zho_Hant', 'zh-cn': 'zho_Hans',
     'tur': 'tur_Latn', 'tr': 'tur_Latn',
@@ -238,7 +239,7 @@ _ISO3_TO_NLLB: dict[str, str] = {
 }
 
 # Google source language map (kept separate. Google uses BCP-47, not flores200)
-_GOOGLE_LANG_MAP: dict[str, str] = {
+_GOOGLE_LANG_MAP: Dict[str, str] = {
     'zho': 'zh-TW', 'chi': 'zh-TW', 'zh': 'zh-TW',
     'zh-tw': 'zh-TW', 'zh-cn': 'zh-CN',
     'tur': 'tr', 'tr': 'tr',
@@ -259,7 +260,7 @@ _GOOGLE_LANG_MAP: dict[str, str] = {
 # @fn load_sample_sentences
 def load_sample_sentences(sample_file: Optional[Path],
                           lang_code: Optional[str],
-                          n: int = 20) -> tuple[str, list[str]]:
+                          n: int = 20) -> Tuple[str, List[str]]:
     """
     Return (nllb_src_code, sentences).
     Extracts from file if given; otherwise falls back to built-in samples.
@@ -282,7 +283,7 @@ def load_sample_sentences(sample_file: Optional[Path],
 
 
 # @fn _from_epub
-def _from_epub(path: Path, n: int) -> list[str]:
+def _from_epub(path: Path, n: int) -> List[str]:
     import ebooklib
     from ebooklib import epub
     from bs4 import BeautifulSoup
@@ -302,7 +303,7 @@ def _from_epub(path: Path, n: int) -> list[str]:
 
 
 # @fn _from_jsonl
-def _from_jsonl(path: Path, n: int) -> list[str]:
+def _from_jsonl(path: Path, n: int) -> List[str]:
     """Extract raw sentence text from an existing corpus JSONL file."""
     sents = []
     with open(path, encoding='utf-8') as fh:
@@ -323,7 +324,7 @@ def _from_jsonl(path: Path, n: int) -> list[str]:
 
 
 # @fn _from_txt
-def _from_txt(path: Path, n: int) -> list[str]:
+def _from_txt(path: Path, n: int) -> List[str]:
     import unicodedata
     text = unicodedata.normalize('NFC', path.read_text(encoding='utf-8', errors='replace'))
     sents = [l.strip() for l in text.splitlines() if len(l.strip()) > 10]
@@ -355,8 +356,8 @@ def _find_nllb_model(nllb_root: Path) -> Optional[Path]:
 
 
 # @fn benchmark_nllb
-def benchmark_nllb(nllb_root: Path, sentences: list[str], src_lang: str,
-                   cpu_cores: int, verbose: bool = True) -> list[dict]:
+def benchmark_nllb(nllb_root: Path, sentences: List[str], src_lang: str,
+                   cpu_cores: int, verbose: bool = True) -> List[dict]:
     """
     Benchmark NLLB-200 across all (inter_threads × intra_threads × beam_size)
     combinations that fit within the available CPU cores.
@@ -454,9 +455,9 @@ def benchmark_nllb(nllb_root: Path, sentences: list[str], src_lang: str,
 # ── Google benchmark ───────────────────────────────────────────────────────────
 
 # @fn benchmark_google
-def benchmark_google(sentences: list[str], source_lang: str,
-                     batch_sizes: list[int] = None,
-                     verbose: bool = True) -> list[dict]:
+def benchmark_google(sentences: List[str], source_lang: str,
+                     batch_sizes: List[int] = None,
+                     verbose: bool = True) -> List[dict]:
     """
     Benchmark Google Translate with a range of batch sizes.
     Returns results sorted best-first, or empty list on import failure.
@@ -506,8 +507,8 @@ def benchmark_google(sentences: list[str], source_lang: str,
 
 # @fn write_config
 def write_config(output_path: Path,
-                 nllb_results: list[dict],
-                 google_results: list[dict],
+                 nllb_results: List[dict],
+                 google_results: List[dict],
                  src_lang: str,
                  n_sentences: int,
                  cpu_cores: int) -> dict:

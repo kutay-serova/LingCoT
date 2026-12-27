@@ -1,12 +1,12 @@
 # LingCoT: Open Bugs
-**Updated:** 2026-12-25 · **Version:** v3.16.5
+**Updated:** 2026-12-27 · **Version:** v3.16.6
 
 Running list of reported defects. Fixed entries move to `edit_log.md` with their fix.
 Severity: **S1** blocks use · **S2** visible/wrong but workable · **S3** cosmetic.
 
 ## Open bugs at a glance
 
-**10 open** · 0 S1 · 1 S2 · 9 S3  |  **227 fixed**  |  **1 withdrawn** (B-096)
+**10 open** · 0 S1 · 1 S2 · 9 S3  |  **228 fixed**  |  **1 withdrawn** (B-096)
 
 *Three states, not two. Counting ids without the third comes up one short — which
 is how a consistency script found it at v3.14.397.*
@@ -313,6 +313,7 @@ one-liner is in `dev/edit_log.md` under v3.14.387.*
 
 | Bug | Sev | Fixed in | What it was |
 |---|---|---|---|
+| **B-239** | S2 | v3.16.6 | **On macOS 11 to 12.2 the × that stops tracking a row in the session tracker never became visible**, and seven other controls had no hover highlight. Eight CSS rules listed `:hover` and `:focus-visible` together, and a web engine that does not know `:focus-visible` (Safari before 15.4) drops the whole rule. Found by reading the CSS for D63, not seen on an old Mac. |
 | **B-238** | S2 | v3.16.3 | **PDF export was not installed by setup**, and the message that said so asked for a Terminal command: `fpdf2` and `python-bidi` were an optional `pdf` extra, so **Export PDF** in a fresh tester install showed `python3 source/build_env.py --tier pdf`. The box showing it used `word-break: break-all` and split the command mid-word; the translation panel's command box cut commands off with an ellipsis. Found in the v3.16.2 dry run. |
 | **B-237** | S2 | v3.16.2 | **The Windows `.bat` files reached testers with LF line endings**, which `cmd.exe` can misparse inside `( )` blocks: stored LF with no `.gitattributes`, so `git archive` passed them on unchanged. Their em dashes printed as mojibake in the default console code page, and `LingCoT.bat` started `pythonw.exe`, so an error at startup showed nothing. Found while preparing the Windows preview zip. |
 | **B-236** | S2 | v3.16.1 | **Setup could not run on Python 3.9**, the minimum `pyproject.toml` declares: `build_env.py` used `str \| None` in function signatures, which raises `TypeError` on import before Python 3.10; `dict_export.py` (in-app PDF export) and `corpus_ingest.py` the same. Found by running it under 3.8 and 3.9 while adding the requirement checks. |

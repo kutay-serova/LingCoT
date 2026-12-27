@@ -1,6 +1,6 @@
 # LingCoT: Setup & Running
 
-**Updated:** 2026-12-25 · **Version:** v3.16.5
+**Updated:** 2026-12-27 · **Version:** v3.16.6
 
 ---
 
@@ -11,7 +11,7 @@
 | **macOS** | 11 Big Sur, Apple Silicon or Intel | tested on 14 and 26 |
 | **Windows** | 10 or 11, 64-bit | preview, first tester run in v3.16.2; use Python 3.13 or earlier |
 | **Linux** | 64-bit; GTK with WebKit2GTK, or Qt | not supported in this build (B-224) |
-| **Python** | 3.9 or later, 64-bit | [python.org/downloads](https://www.python.org/downloads/) |
+| **Python** | 3.8 or later, 64-bit | [python.org/downloads](https://www.python.org/downloads/) |
 | **Disk** | about 250 MB | plus your corpora |
 | **Offline translation (NLLB)** | Apple Silicon Mac, or 64-bit Windows or Linux (glibc 2.28+) | about 1.1 GB more on disk, 1.2 GB download; 4 GB RAM or more recommended. Not available on Intel Macs yet; online translation works there |
 

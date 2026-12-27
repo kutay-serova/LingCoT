@@ -144,7 +144,8 @@ import time
 import unicodedata
 from datetime import date
 from pathlib import Path
-from typing import Any, Optional
+# Python 3.8 has no `list[str]`, so annotations here use the typing names.
+from typing import Any, List, Optional, Set
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 # log_setup.py lives in source/ (two levels up from source/scripts/).
@@ -368,7 +369,7 @@ class GoogleBackend:
         self.annotator = "auto-translated-google"
         print(f"Google backend ready  (source={src!r} → target={target_lang!r})")
 
-    def translate_batch(self, texts: list[str]) -> list[Optional[str]]:
+    def translate_batch(self, texts: List[str]) -> List[Optional[str]]:
         """Translate a batch; returns None for any item that fails."""
         try:
             results = self._translator.translate_batch(texts)
@@ -482,7 +483,7 @@ class NLLBBackend:
         print("ready.")
         self.annotator = f"auto-translated-nllb200-{compute_type}"
 
-    def translate_batch(self, texts: list[str]) -> list[Optional[str]]:
+    def translate_batch(self, texts: List[str]) -> List[Optional[str]]:
         """
         Tokenise all texts, format for NLLB, run one batched ctranslate2 call.
 
@@ -580,7 +581,7 @@ class CorpusAnnotator:
         # committed we rewrite the entire JSONL, for large corpora a more
         # surgical patch would be faster, but this keeps the code simple and
         # the JSONL always valid.
-        pending_batch: list[tuple]  = []  # (doc_idx, sent_ref) tuples
+        pending_batch: List[tuple]  = []  # (doc_idx, sent_ref) tuples
         last_committed_id: Optional[str] = None
 
         def flush_batch() -> bool:
@@ -700,7 +701,7 @@ class CorpusAnnotator:
 
     # ── I/O helpers ───────────────────────────────────────────────────────────
 
-    def _read_corpus(self) -> list[dict]:
+    def _read_corpus(self) -> List[dict]:
         """Read all JSONL documents from the corpus file."""
         docs = []
         with open(self.corpus_path, encoding='utf-8') as fh:
@@ -716,7 +717,7 @@ class CorpusAnnotator:
                     _log.warning(f"Skipping malformed JSONL line {lineno}: {exc}")
         return docs
 
-    def _write_corpus(self, docs: list[dict]) -> None:
+    def _write_corpus(self, docs: List[dict]) -> None:
         """
         Atomically rewrite the corpus JSONL file.
 
@@ -747,7 +748,7 @@ def detect_corpus_language(corpus_path: Path) -> Optional[str]:
     If the corpus contains documents in more than one source language, returns
     None and prints a warning directing the user to pass --source-lang explicitly.
     """
-    langs: set[str] = set()
+    langs: Set[str] = set()
     with open(corpus_path, encoding='utf-8') as fh:
         for i, line in enumerate(fh):
             if i >= 10:
